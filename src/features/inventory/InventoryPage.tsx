@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../../api/client';
+import { ItemImage } from '../../components/ItemImage';
 import { errorText, itemName, typeName, useI18n } from '../../i18n/i18n';
 import { NeedsToken } from '../connection/NeedsToken';
 import { useSession } from '../connection/session';
@@ -36,8 +37,13 @@ function InventoryTable({ uid }: { uid: string }) {
         {inventory.data.items.map((item) => (
           <tr key={`${item.type}:${item.id}:${item.uniqueId ?? ''}`}>
             <td>
-              {itemName(item, lang)}
-              <span className={styles.id}>ID {item.id}{item.uniqueId && ` · ${item.uniqueId}`}</span>
+              <span className={styles.item}>
+                <span className={styles.art}><ItemImage type={item.type} id={item.id} /></span>
+                <span>
+                  {itemName(item, lang)}
+                  <span className={styles.id}>ID {item.id}{item.uniqueId && ` · ${item.uniqueId}`}</span>
+                </span>
+              </span>
             </td>
             <td>{typeName(item.type, t)}</td>
             <td>{item.amount.toLocaleString()}</td>

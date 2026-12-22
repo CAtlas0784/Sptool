@@ -1,16 +1,19 @@
 import { http, HttpResponse } from 'msw/http';
 import type { GrantItem } from '../api/schemas';
+import { createProfileHandlers } from './profileHandlers';
 import { DROP_ONCE_ID, MOCK_TOKEN, mockCatalog, mockPlayers, REJECTED_ID } from './data';
 
 const BASE = '*/sptool/v1';
 const PAGE_SIZE = 24;
 
-type Entry = { type: string; id: number; amount: number; uniqueId?: string };
+export type Entry = { type: string; id: number; amount: number; uniqueId?: string };
 
 /** สร้าง state ใหม่ทุกครั้งที่เรียก test แต่ละข้อจึงไม่ปนกัน */
 export function createHandlers() {
   const inventories = new Map<string, Entry[]>([['10001', [{ type: 'currency', id: 900001, amount: 500 }]]]);
   const answered = new Map<string, object>();
+  const revisions = new Map<string, number>();
+  const touch = (uid: string) => revisions.set(uid, (revisions.get(uid) ?? 1) + 1);
   let requests = 0;
   let uniqueIds = 0;
 
@@ -25,9 +28,11 @@ export function createHandlers() {
   const findPlayer = (uid: unknown) => mockPlayers.find((player) => String(player.uid) === uid);
 
   return [
+    ...createProfileHandlers({ ok, fail, denied, findPlayer, inventories, revisions, touch }),
+
     http.get(`${BASE}/status`, ({ request }) =>
       denied(request) ??
-      HttpResponse.json(ok({ apiVersion: 'MOCK-1', gameVersion: 'MOCK', features: ['players', 'inventory', 'grants'] })),
+      HttpResponse.json(ok({ apiVersion: 'MOCK-1', gameVersion: 'MOCK', features: ['players', 'inventory', 'grants', 'characters', 'profile', 'unlock'] })),
     ),
 
     http.get(`${BASE}/players`, ({ request }) =>
@@ -105,6 +110,7 @@ export function createHandlers() {
         return { type: item.type, id: item.id, before, after: before + item.amount };
       });
 
+      touch(String(params.uid));
       const answer = ok({ granted, saved: true, delivery: player.delivery });
       answered.set(key, answer);
       // บันทึกแล้วแต่คำตอบหายกลางทาง: กรณีที่ทำให้เสกซ้ำได้ถ้าเว็บสร้าง key ใหม่

@@ -1,4 +1,4 @@
-import { QueryCache, QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
+import { MutationCache, QueryCache, QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
 import { createContext, use, useCallback, useMemo, useState, type ReactNode } from 'react';
 import { api, normalizeBaseUrl, type Session } from '../../api/client';
 import { isUnauthorized } from '../../api/errors';
@@ -55,11 +55,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     () =>
       new QueryClient({
         defaultOptions: { queries: { retry: false, staleTime: 10_000 } },
-        queryCache: new QueryCache({
-          onError: (error) => {
-            if (isUnauthorized(error)) reject();
-          },
-        }),
+        queryCache: new QueryCache({ onError: (error) => void (isUnauthorized(error) && reject()) }),
+        mutationCache: new MutationCache({ onError: (error) => void (isUnauthorized(error) && reject()) }),
       }),
   );
 

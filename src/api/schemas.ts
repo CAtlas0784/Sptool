@@ -62,6 +62,66 @@ export const grantResultSchema = z.object({
   delivery: deliverySchema,
 });
 
+/** ผลของคำสั่งที่แก้ข้อมูลผู้เล่น นอกจากการเสก */
+export const savedSchema = z.object({ saved: z.literal(true), delivery: deliverySchema });
+
+const level = z.number().int().nonnegative();
+const motiveSchema = z.object({
+  uniqueId: z.string(),
+  id,
+  name: catalogItemSchema.shape.name,
+  level,
+  breakLevel: level,
+  refine: level,
+});
+const equipmentSchema = z.object({ uniqueId: z.string(), id, name: catalogItemSchema.shape.name });
+
+export const rosterSchema = z.object({
+  characters: z.array(
+    z.object({
+      id,
+      name: catalogItemSchema.shape.name,
+      level,
+      breakLevel: level,
+      motiveId: z.string().nullable(),
+      equipmentIds: z.array(z.string()),
+    }),
+  ),
+  motives: z.array(motiveSchema),
+  equipment: z.array(equipmentSchema),
+  /** null คือ PS ไม่ได้บอกเพดาน เว็บจะไม่เดา */
+  limits: z.object({ level: level.nullable(), breakLevel: level.nullable() }),
+});
+
+// ใช้ looseObject ทั้งไฟล์ field ที่เว็บไม่รู้จักต้องไม่หายระหว่าง export แล้ว import
+export const profileSchema = z.looseObject({
+  schemaVersion: z.literal(1),
+  gameVersion: z.string(),
+  revision: z.number().int(),
+  inventory: z.array(z.looseObject({ type: z.string(), id, amount: z.number().int().nonnegative(), uniqueId: z.string().optional() })),
+  characters: z.array(
+    z.looseObject({
+      id,
+      level,
+      breakLevel: level,
+      motive: z.looseObject({ uniqueId: z.string(), id }).nullable(),
+      equipment: z.array(z.looseObject({ uniqueId: z.string(), id })),
+    }),
+  ),
+  teams: z.array(z.looseObject({ id, characterIds: z.array(id) })),
+});
+
+export const validationSchema = z.object({
+  valid: z.boolean(),
+  problems: z.array(z.object({ path: z.string(), message: z.string() })),
+});
+
+export type Delivery = z.infer<typeof deliverySchema>;
+export type Roster = z.infer<typeof rosterSchema>;
+export type Character = Roster['characters'][number];
+export type CharacterPatch = Partial<Pick<Character, 'level' | 'breakLevel' | 'motiveId' | 'equipmentIds'>>;
+export type Profile = z.infer<typeof profileSchema>;
+export type ImportMode = 'merge' | 'replace';
 export type Status = z.infer<typeof statusSchema>;
 export type Player = z.infer<typeof playerSchema>;
 export type CatalogItem = z.infer<typeof catalogItemSchema>;

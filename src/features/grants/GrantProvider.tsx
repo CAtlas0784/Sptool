@@ -4,7 +4,7 @@ import { api } from '../../api/client';
 import { ApiError, isUnauthorized } from '../../api/errors';
 import type { CatalogItem, GrantResult } from '../../api/schemas';
 import { useSession } from '../connection/session';
-import { checkAmount, errorIndex, lineKey, toGrantItems, type CartLine } from './cartLines';
+import { checkAmount, errorIndex, lineKey, MAX_LINES, toGrantItems, type CartLine } from './cartLines';
 import { grantOutcome } from './outcome';
 
 /** การกดเสกหนึ่งครั้ง ทุกค่าต้องคงเดิมจนกว่าจะรู้ผล */
@@ -123,7 +123,7 @@ export function GrantProvider({ children }: { children: ReactNode }) {
     remove: (key) => edit(({ lines }) => ({ lines: lines.filter((line) => lineKey(line.item) !== key) })),
     submit: () => {
       const { uid, lines } = state;
-      if (locked || !uid || !lines.length || lines.some(checkAmount)) return;
+      if (locked || !uid || !lines.length || lines.length > MAX_LINES || lines.some(checkAmount)) return;
       void send({ key: crypto.randomUUID(), uid, baseUrl: session.baseUrl, lines }, false);
     },
     retry: () => {

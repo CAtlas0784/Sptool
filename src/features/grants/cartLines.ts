@@ -5,6 +5,9 @@ export type CartLine = { item: CatalogItem; amount: string };
 
 export const lineKey = (item: { type: string; id: number }) => `${item.type}:${item.id}`;
 
+/** PS รับไม่เกินนี้ต่อหนึ่งคำขอ (SPTOOL_WEB.md หัวข้อสถานะ API-1A) */
+export const MAX_LINES = 50;
+
 export type AmountProblem = 'invalid' | 'too-high' | null;
 
 export function checkAmount({ item, amount }: CartLine): AmountProblem {

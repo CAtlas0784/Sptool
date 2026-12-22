@@ -1,0 +1,25 @@
+.page { width: 100%; max-width: 88rem; margin: 0 auto; padding: 0.5rem 1rem 1rem; }
+.layout { display: grid; grid-template-columns: 18rem minmax(0, 1fr); align-items: start; gap: 1.25rem; margin-top: 0.75rem; }
+.list { display: flex; flex-direction: column; gap: 0.5rem; }
+.list ul { display: flex; flex-direction: column; gap: 0.5rem; }
+.list button { width: 100%; }
+
+.editor { display: flex; flex-direction: column; gap: 1rem; padding: 1rem; background: var(--surface); border-radius: var(--radius); }
+/* การ์ดในกล่องใช้พื้นคนละชั้นกับตัวกล่อง */
+section.editor { background: transparent; padding: 0; }
+.levels { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 1rem; }
+.field { display: flex; flex-direction: column; gap: 0.25rem; }
+.field select, .field input { width: 100%; }
+
+.equipment { min-width: 0; margin: 0; padding: 0; border: 0; }
+.equipment legend { padding: 0; }
+.equipment label { display: flex; align-items: center; gap: 0.75rem; min-height: 44px; overflow-wrap: anywhere; }
+.equipment input { flex: none; width: 20px; min-height: 20px; accent-color: var(--accent); }
+
+.back { display: none; margin-bottom: 0.75rem; }
+
+@media (max-width: 860px) {
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  .layout[data-open='true'] .list, .layout[data-open='false'] .detail { display: none; }
+  .back { display: block; }
+}

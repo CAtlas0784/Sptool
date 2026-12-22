@@ -1,6 +1,7 @@
-import { readFileSync } from 'node:fs';
+import { createReadStream, readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
 import react from '@vitejs/plugin-react';
-import { loadEnv, type ProxyOptions } from 'vite';
+import { loadEnv, type Plugin, type ProxyOptions } from 'vite';
 import { defineConfig } from 'vitest/config';
 
 /**
@@ -22,12 +23,32 @@ const withToken = (target: string, tokenFile: string | undefined): ProxyOptions 
   },
 });
 
+/** ให้ dev server อ่านรูปจากโฟลเดอร์ในเครื่อง รูปจึงไม่ต้องอยู่ใน repo */
+const itemImages = (directory: string): Plugin => ({
+  name: 'item-images',
+  configureServer: (server) => {
+    server.middlewares.use('/item-images', (request, response) => {
+      // รับเฉพาะ /item/<id>.png และ /character/<id>.png จึงอ่านไฟล์นอกโฟลเดอร์ไม่ได้
+      const match = /^\/(item|character)\/(\d+)\.png$/.exec(request.url ?? '');
+      const file = match && join(directory, String(match[1]), `${match[2]}.png`);
+      if (!file || !statSync(file, { throwIfNoEntry: false })?.isFile()) {
+        response.statusCode = 404;
+        response.end();
+        return;
+      }
+      response.setHeader('Content-Type', 'image/png');
+      createReadStream(file).pipe(response);
+    });
+  },
+});
+
 export default defineConfig(({ mode, command }) => {
-  const { PS_PROXY_TARGET: target, PS_TOKEN_FILE: tokenFile } = loadEnv(mode, process.cwd(), 'PS_');
+  const { PS_PROXY_TARGET: target, PS_TOKEN_FILE: tokenFile, ITEM_IMAGE_DIR: imageDir } = loadEnv(mode, process.cwd(), ['PS_', 'ITEM_']);
   const proxy = target && URL.canParse(target) ? { '/sptool': withToken(target, tokenFile) } : undefined;
 
   return {
-    plugins: [react()],
+    plugins: [react(), ...(imageDir ? [itemImages(imageDir)] : [])],
+    define: { __ITEM_IMAGES__: JSON.stringify(Boolean(imageDir)) },
     // public/ มีแค่ service worker ของ mock จึงไม่ต้องติดไปกับ build
     publicDir: command === 'build' ? false : 'public',
     server: { host: '127.0.0.1', port: 5180, proxy },

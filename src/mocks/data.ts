@@ -30,5 +30,8 @@ export const mockCatalog: CatalogItem[] = [
   material(900103, 'ปิดใช้งาน', 'Disabled', { enabled: false }),
   material(900104, 'ซ้อนไม่ได้', 'Not stackable', { stackable: false, maxStack: null }),
   material(900105, '', '', { name: null }),
+  ...Array.from({ length: 6 }, (_, i) =>
+    material(910001 + i, `ตัวละคร ${i + 1}`, `Character ${i + 1}`, { type: 'character', stackable: false, maxStack: null }),
+  ),
   ...Array.from({ length: 30 }, (_, i) => material(900201 + i, `วัสดุ ${i + 1}`, `Material ${i + 1}`)),
 ];

@@ -65,3 +65,37 @@ test('เสกได้ด้วยคีย์บอร์ดอย่าง�
   await page.keyboard.press('Enter');
   await expect(page.getByText('0 → 1').filter({ visible: true })).toBeVisible();
 });
+
+test('หน้าตัวละครและโปรไฟล์ใช้ได้ทุกความกว้าง', async ({ page }, info) => {
+  await openSite(page);
+  await page.getByRole('link', { name: 'ตัวละคร' }).click();
+  await page.getByRole('button', { name: /ID 910001$/ }).click();
+  await noSidewaysScroll(page);
+  await page.screenshot({ path: info.outputPath('characters.png'), fullPage: true });
+  await page.getByRole('textbox', { name: /^เลเวล/ }).fill('60');
+  await page.getByRole('button', { name: /^บันทึก/ }).click();
+  await expect(page.getByText('✓ บันทึกแล้วและส่งเข้าเกมแล้ว')).toBeVisible();
+
+  await page.getByRole('link', { name: 'โปรไฟล์' }).click();
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'ดาวน์โหลดไฟล์' }).click();
+  const file = await (await download).path();
+
+  // แก้ข้อมูลหลังสำรอง แล้วนำไฟล์เดิมกลับเข้าไป ต้องได้ข้อมูลเดิม
+  await page.getByRole('link', { name: 'เสกของ' }).click();
+  await page.getByRole('combobox', { name: 'หมวด' }).selectOption('currency');
+  await page.getByRole('button', { name: /ID 900001$/ }).click();
+  await openCart(page);
+  await page.getByRole('button', { name: 'เสก 1 รายการ' }).click();
+  await expect(page.getByText('500 → 501').filter({ visible: true })).toBeVisible();
+  const close = page.getByRole('button', { name: 'ปิดตะกร้า' });
+  if (await close.isVisible()) await close.click();
+
+  await page.getByRole('link', { name: 'โปรไฟล์' }).click();
+  await page.getByLabel('ไฟล์ JSON').setInputFiles(file);
+  await expect(page.getByText('501 → 500')).toBeVisible();
+  await noSidewaysScroll(page);
+  await page.screenshot({ path: info.outputPath('profile.png'), fullPage: true });
+  await page.getByRole('button', { name: 'นำเข้าให้ 10001' }).click();
+  await expect(page.getByText('✓ บันทึกแล้วและส่งเข้าเกมแล้ว')).toBeVisible();
+});

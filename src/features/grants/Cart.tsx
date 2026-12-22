@@ -3,7 +3,7 @@ import { errorText, itemName, useI18n } from '../../i18n/i18n';
 import { ConnectLink } from '../connection/NeedsToken';
 import { useSession } from '../connection/session';
 import { OnlineMark, usePlayers } from '../players/PlayerSelect';
-import { checkAmount, lineKey, type CartLine } from './cartLines';
+import { checkAmount, lineKey, MAX_LINES, type CartLine } from './cartLines';
 import styles from './grants.module.css';
 import { useGrants } from './GrantProvider';
 
@@ -106,7 +106,7 @@ export function Cart() {
   const { uid, lines, phase, failure, submit } = useGrants();
   const { needsToken } = useSession();
   const player = usePlayers().data?.find((entry) => entry.uid === uid);
-  const ready = uid !== null && lines.length > 0 && !lines.some(checkAmount);
+  const ready = uid !== null && lines.length > 0 && lines.length <= MAX_LINES && !lines.some(checkAmount);
 
   return (
     <div className={styles.cart}>
@@ -125,6 +125,7 @@ export function Cart() {
           {player?.name && <span>{player.name}</span>}
           {player && <OnlineMark player={player} />}
         </p>
+        {lines.length > MAX_LINES && <p role="alert" className="error">{t('tooManyLines', { max: MAX_LINES })}</p>}
         {phase === 'editing' && failure && <p role="alert" className="error">{errorText(failure.error, t)}</p>}
         {phase === 'unknown' ? (
           <UnknownOutcome />

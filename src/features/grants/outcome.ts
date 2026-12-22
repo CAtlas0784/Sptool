@@ -8,6 +8,7 @@ export type GrantOutcome = 'rejected' | 'unknown';
 
 export function grantOutcome(error: unknown): GrantOutcome {
   if (error instanceof ApiError && error.status < 500) return 'rejected';
-  // TODO(human): ตัดสินกรณี ApiError 5xx และ ContractError ตอนนี้ทุกอย่างที่เหลือถือว่า unknown
+  // 5xx อาจพังหลังเขียนไฟล์แล้ว และคำตอบผิดรูปแบบไม่ได้บอกว่าไม่ได้เสก
+  // การลองใหม่ด้วย key เดิมปลอดภัยเสมอ จึงเลือกล็อกไว้ดีกว่าเสี่ยงเสกซ้ำ
   return 'unknown';
 }

@@ -2,11 +2,13 @@ import type { ReactNode } from 'react';
 import { Navigate, NavLink, Outlet, Route, Routes } from 'react-router-dom';
 import styles from './App.module.css';
 import { ItemsPage } from './features/catalog/ItemsPage';
+import { CharactersPage } from './features/characters/CharactersPage';
 import { ConnectPage } from './features/connection/ConnectPage';
 import { SessionProvider, useSession, useStatus } from './features/connection/session';
 import { GrantProvider } from './features/grants/GrantProvider';
 import { InventoryPage } from './features/inventory/InventoryPage';
 import { PlayerSelect } from './features/players/PlayerSelect';
+import { ProfilePage } from './features/profile/ProfilePage';
 import { I18nProvider, useI18n } from './i18n/i18n';
 import { mockEnabled } from './mocks/enabled';
 import mark from './styles/mark.svg';
@@ -14,6 +16,8 @@ import mark from './styles/mark.svg';
 const PAGES = [
   { path: '/items', feature: 'grants', label: 'navItems' },
   { path: '/inventory', feature: 'inventory', label: 'navInventory' },
+  { path: '/characters', feature: 'characters', label: 'navCharacters' },
+  { path: '/profile', feature: 'profile', label: 'navProfile' },
 ] as const;
 
 function Shell() {
@@ -75,6 +79,8 @@ export function App() {
               <Route element={<Workspace />}>
                 <Route path="/items" element={<Requires feature="grants"><ItemsPage /></Requires>} />
                 <Route path="/inventory" element={<Requires feature="inventory"><InventoryPage /></Requires>} />
+                <Route path="/characters" element={<Requires feature="characters"><CharactersPage /></Requires>} />
+                <Route path="/profile" element={<Requires feature="profile"><ProfilePage /></Requires>} />
               </Route>
               <Route path="*" element={<Navigate to="/items" replace />} />
             </Route>

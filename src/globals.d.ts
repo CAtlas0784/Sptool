@@ -1,0 +1,2 @@
+/** true เมื่อตั้ง ITEM_IMAGE_DIR ไว้ตอนเปิด dev server หรือตอน build */
+declare const __ITEM_IMAGES__: boolean;

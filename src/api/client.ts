@@ -7,8 +7,15 @@ import {
   inventorySchema,
   okSchema,
   playerSchema,
+  profileSchema,
+  rosterSchema,
+  savedSchema,
   statusSchema,
+  validationSchema,
+  type CharacterPatch,
   type GrantItem,
+  type ImportMode,
+  type Profile,
 } from './schemas';
 
 /** token เป็น null เมื่อยังไม่ได้ใส่ หรือเมื่อ proxy ในเครื่องแนบให้เอง */
@@ -70,6 +77,13 @@ async function request<T extends z.ZodType>(
   return parsed.data;
 }
 
+const send = (method: 'POST' | 'PATCH' | 'PUT', body: unknown, headers: Record<string, string> = {}): RequestInit => ({
+  method,
+  headers: { 'Content-Type': 'application/json', ...headers },
+  body: JSON.stringify(body),
+});
+const player = (uid: string) => `/players/${encodeURIComponent(uid)}`;
+
 export const api = {
   status: (session: Session, signal?: AbortSignal) =>
     request(session, '/status', statusSchema, { signal: signal ?? null }),
@@ -85,12 +99,37 @@ export const api = {
   },
 
   inventory: (session: Session, uid: string, signal?: AbortSignal) =>
-    request(session, `/players/${encodeURIComponent(uid)}/inventory`, inventorySchema, { signal: signal ?? null }),
+    request(session, `${player(uid)}/inventory`, inventorySchema, { signal: signal ?? null }),
 
   grant: (session: Session, attempt: { uid: string; key: string; items: GrantItem[] }) =>
-    request(session, `/players/${encodeURIComponent(attempt.uid)}/grants`, grantResultSchema, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Idempotency-Key': attempt.key },
-      body: JSON.stringify({ items: attempt.items }),
-    }),
+    request(
+      session,
+      `${player(attempt.uid)}/grants`,
+      grantResultSchema,
+      send('POST', { items: attempt.items }, { 'Idempotency-Key': attempt.key }),
+    ),
+
+  roster: (session: Session, uid: string, signal?: AbortSignal) =>
+    request(session, `${player(uid)}/characters`, rosterSchema, { signal: signal ?? null }),
+
+  addCharacter: (session: Session, uid: string, id: number) =>
+    request(
+      session,
+      `${player(uid)}/characters`,
+      savedSchema,
+      send('POST', { id }, { 'Idempotency-Key': crypto.randomUUID() }),
+    ),
+
+  editCharacter: (session: Session, uid: string, id: number, patch: CharacterPatch) =>
+    request(session, `${player(uid)}/characters/${id}`, savedSchema, send('PATCH', patch)),
+
+  profile: (session: Session, uid: string) => request(session, `${player(uid)}/profile`, profileSchema),
+
+  validateProfile: (session: Session, uid: string, profile: Profile) =>
+    request(session, `${player(uid)}/profile/validate`, validationSchema, send('POST', { profile })),
+
+  saveProfile: (session: Session, uid: string, mode: ImportMode, profile: Profile) =>
+    request(session, `${player(uid)}/profile`, savedSchema, send('PUT', { mode, profile })),
+
+  unlock: (session: Session, uid: string) => request(session, `${player(uid)}/unlock`, savedSchema, send('POST', {})),
 };

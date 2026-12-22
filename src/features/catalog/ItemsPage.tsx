@@ -1,103 +1,71 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
-import { api } from '../../api/client';
+import { useState, type SubmitEvent } from 'react';
 import type { CatalogItem } from '../../api/schemas';
-import { TypeIcon } from '../../components/TypeIcon';
-import { errorText, itemName, typeName, useI18n } from '../../i18n/i18n';
-import { NeedsToken } from '../connection/NeedsToken';
-import { useSession } from '../connection/session';
+import { itemName, typeName, useI18n } from '../../i18n/i18n';
 import { Cart } from '../grants/Cart';
 import { lineKey } from '../grants/cartLines';
 import { CartSheet } from '../grants/CartSheet';
 import { useGrants } from '../grants/GrantProvider';
 import styles from './catalog.module.css';
-import { useDebounced } from './useDebounced';
+import { CatalogBrowser } from './CatalogBrowser';
+import { CatalogCard } from './CatalogCard';
 
 // สัญญายังไม่มี endpoint บอกรายการหมวด ใช้เฉพาะสองหมวดที่ปรากฏในสัญญา
-const TYPES = ['material', 'currency'];
+const TYPES: [string, ...string[]] = ['material', 'currency'];
 
 function ItemCard({ item }: { item: CatalogItem }) {
   const { t, lang } = useI18n();
   const { lines, add, locked } = useGrants();
-  const name = itemName(item, lang);
   const line = lines.find((entry) => lineKey(entry.item) === lineKey(item));
   return (
-    <button
-      type="button"
-      className={styles.card}
-      data-selected={line !== undefined}
+    <CatalogCard
+      item={item}
+      label={t('addItem', { name: itemName(item, lang), id: item.id })}
+      note={!item.enabled ? t('itemDisabled') : line && `✓ ${t('inCart', { amount: line.amount })}`}
+      selected={line !== undefined}
       disabled={!item.enabled || locked}
       onClick={() => add(item)}
-      aria-label={t('addItem', { name, id: item.id })}
-    >
-      <span className={styles.art}><TypeIcon type={item.type} /></span>
-      <span className={styles.info}>
-        <span className={styles.name}>{name}</span>
-        <span className={styles.id}>ID {item.id}</span>
-        {!item.enabled && <span className={styles.id}>{t('itemDisabled')}</span>}
-        {line && <span className={styles.inCart}>✓ {t('inCart', { amount: line.amount })}</span>}
-      </span>
-    </button>
+    />
   );
 }
 
-function Catalog() {
+/** ใช้ตอน PS ยังไม่มี catalog เว็บไม่รู้ชื่อหรือเพดานของไอเทม จึงให้ PS เป็นคนตัดสินทั้งหมด */
+function AddById() {
   const { t } = useI18n();
-  const { session, needsToken } = useSession();
-  const [type, setType] = useState('material');
+  const { add, locked } = useGrants();
+  const [type, setType] = useState(TYPES[0]);
   const [text, setText] = useState('');
-  const [page, setPage] = useState(1);
-  const q = useDebounced(text.trim(), 250);
-  const catalog = useQuery({
-    enabled: !needsToken,
-    queryKey: ['catalog', session.baseUrl, type, q, page],
-    queryFn: ({ signal }) => api.catalog(session, { type, q, page }, signal),
-    placeholderData: keepPreviousData,
-  });
-  const pages = catalog.data ? Math.max(1, Math.ceil(catalog.data.total / catalog.data.pageSize)) : 1;
+  const [invalid, setInvalid] = useState(false);
+
+  const submit = (event: SubmitEvent) => {
+    event.preventDefault();
+    const id = Number(text);
+    const valid = /^\d+$/.test(text) && Number.isSafeInteger(id) && id > 0;
+    setInvalid(!valid);
+    if (!valid) return;
+    add({ id, type, name: null, stackable: true, maxStack: null, enabled: true });
+    setText('');
+  };
 
   return (
-    <section>
+    <form onSubmit={submit} className={styles.byId} noValidate>
+      <p>{t('noCatalog')}</p>
       <div className={styles.toolbar}>
         <input
-          type="search"
+          inputMode="numeric"
           value={text}
-          onChange={(event) => { setText(event.target.value); setPage(1); }}
-          placeholder={t('search')}
-          aria-label={t('search')}
+          onChange={(event) => { setText(event.target.value.trim()); setInvalid(false); }}
+          placeholder={t('itemId')}
+          aria-label={t('itemId')}
+          aria-invalid={invalid}
+          aria-describedby={invalid ? 'by-id-problem' : undefined}
         />
-        <select value={type} onChange={(event) => { setType(event.target.value); setPage(1); }} aria-label={t('category')}>
+        <select value={type} onChange={(event) => setType(event.target.value)} aria-label={t('category')}>
           {TYPES.map((value) => <option key={value} value={value}>{typeName(value, t)}</option>)}
         </select>
+        <button type="submit" disabled={locked}>{t('addToCart')}</button>
       </div>
-      {needsToken && <NeedsToken />}
-      {catalog.isLoading && <p role="status" className="notice">{t('loading')}</p>}
-      {catalog.isError && !needsToken && (
-        <div role="alert" className="notice">
-          <p className="error">{errorText(catalog.error, t)}</p>
-          <button type="button" onClick={() => catalog.refetch()}>{t('retry')}</button>
-        </div>
-      )}
-      {catalog.isSuccess && !needsToken && (
-        <>
-          <p role="status" className={styles.count}>{t('resultCount', { count: catalog.data.total })}</p>
-          {catalog.data.items.length === 0 ? (
-            <p className="notice">{q ? t('noResults', { q }) : t('emptyCategory')}</p>
-          ) : (
-            <div className={styles.grid} aria-busy={catalog.isPlaceholderData}>
-              {catalog.data.items.map((item) => <ItemCard key={lineKey(item)} item={item} />)}
-            </div>
-          )}
-          {pages > 1 && (
-            <div className={styles.pager}>
-              <button type="button" disabled={page <= 1} onClick={() => setPage(page - 1)}>{t('previousPage')}</button>
-              <span>{t('pageOf', { page, pages })}</span>
-              <button type="button" disabled={page >= pages} onClick={() => setPage(page + 1)}>{t('nextPage')}</button>
-            </div>
-          )}
-        </>
-      )}
-    </section>
+      {invalid && <p id="by-id-problem" className="error">{t('itemIdInvalid')}</p>}
+    </form>
   );
 }
 
@@ -106,7 +74,9 @@ export function ItemsPage() {
   return (
     <main className={styles.layout}>
       <h1 className="visually-hidden">{t('navItems')}</h1>
-      <Catalog />
+      <section>
+        <CatalogBrowser types={TYPES} renderItem={(item) => <ItemCard item={item} />} whenMissing={<AddById />} />
+      </section>
       <aside className={styles.aside}><Cart /></aside>
       <CartSheet />
     </main>
