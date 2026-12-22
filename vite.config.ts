@@ -28,15 +28,16 @@ const itemImages = (directory: string): Plugin => ({
   name: 'item-images',
   configureServer: (server) => {
     server.middlewares.use('/item-images', (request, response) => {
-      // รับเฉพาะ /item/<id>.png และ /character/<id>.png จึงอ่านไฟล์นอกโฟลเดอร์ไม่ได้
-      const match = /^\/(item|character)\/(\d+)\.png$/.exec(request.url ?? '');
-      const file = match && join(directory, String(match[1]), `${match[2]}.png`);
+      // รับเฉพาะ /<item|character|monster>/<id>.png กับ /catalog.json จึงอ่านไฟล์นอกโฟลเดอร์ไม่ได้
+      const match = /^\/(item|character|monster)\/(\d+)\.png$/.exec(request.url ?? '');
+      const catalog = request.url === '/catalog.json';
+      const file = catalog ? join(directory, 'catalog.json') : match && join(directory, String(match[1]), `${match[2]}.png`);
       if (!file || !statSync(file, { throwIfNoEntry: false })?.isFile()) {
         response.statusCode = 404;
         response.end();
         return;
       }
-      response.setHeader('Content-Type', 'image/png');
+      response.setHeader('Content-Type', catalog ? 'application/json' : 'image/png');
       createReadStream(file).pipe(response);
     });
   },
@@ -48,7 +49,8 @@ export default defineConfig(({ mode, command }) => {
 
   return {
     plugins: [react(), ...(imageDir ? [itemImages(imageDir)] : [])],
-    define: { __ITEM_IMAGES__: JSON.stringify(Boolean(imageDir)) },
+    // test ใช้ข้อมูล MOCK เท่านั้น ผลจึงไม่ขึ้นกับไฟล์ในเครื่อง
+    define: { __ITEM_IMAGES__: JSON.stringify(Boolean(imageDir) && !process.env.VITEST) },
     // public/ มีแค่ service worker ของ mock จึงไม่ต้องติดไปกับ build
     publicDir: command === 'build' ? false : 'public',
     server: { host: '127.0.0.1', port: 5180, proxy },

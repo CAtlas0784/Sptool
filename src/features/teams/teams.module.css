@@ -4,5 +4,5 @@
 .slots { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: 0.75rem; }
 .slot { display: flex; flex-direction: column; gap: 0.25rem; min-width: 0; }
 .slot select { width: 100%; }
-.art { display: grid; place-items: center; height: 5.5rem; padding: 0.5rem; border-radius: var(--radius); background: var(--surface); color: var(--muted); }
+.art { display: grid; grid-template-rows: minmax(0, 1fr); place-items: center; height: 5.5rem; padding: 0.5rem; border-radius: var(--radius); background: var(--surface); color: var(--muted); }
 .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }

@@ -9,9 +9,11 @@ const PAGE_SIZE = 24;
 export type Entry = { type: string; id: number; amount: number; uniqueId?: string };
 
 /** สร้าง state ใหม่ทุกครั้งที่เรียก test แต่ละข้อจึงไม่ปนกัน */
-export function createHandlers() {
+export function createHandlers({ hasCatalog = true } = {}) {
   const inventories = new Map<string, Entry[]>([['10001', [{ type: 'currency', id: 900001, amount: 500 }]]]);
   const answered = new Map<string, object>();
+  // ไอเทมจริงมีเฉพาะตอนโหลด catalog ในเครื่องแล้ว
+  if (!hasCatalog) inventories.get('10001')?.push({ type: 'material', id: 11201002, amount: 12 });
   const revisions = new Map<string, number>();
   const touch = (uid: string) => revisions.set(uid, (revisions.get(uid) ?? 1) + 1);
   let requests = 0;
@@ -43,6 +45,7 @@ export function createHandlers() {
     http.get(`${BASE}/catalog/:type`, ({ request, params }) => {
       const error = denied(request);
       if (error) return error;
+      if (!hasCatalog) return fail(404, 'NOT_FOUND', 'MOCK: ไม่มี route นี้');
       const search = new URL(request.url).searchParams;
       const q = (search.get('q') ?? '').trim().toLowerCase();
       const page = Number(search.get('page') ?? 1);

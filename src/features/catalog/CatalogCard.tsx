@@ -10,13 +10,15 @@ type Props = {
   note?: string | undefined;
   selected?: boolean;
   disabled?: boolean;
+  /** กดไม่ได้เพราะเป็นข้อมูลอ้างอิง ไม่ใช่เพราะใช้ไม่ได้ จึงไม่ทำให้จาง */
+  viewOnly?: boolean;
   onClick: () => void;
 };
 
-export function CatalogCard({ item, label, note, selected = false, disabled = false, onClick }: Props) {
+export function CatalogCard({ item, label, note, selected = false, disabled = false, viewOnly = false, onClick }: Props) {
   const { lang } = useI18n();
   return (
-    <button type="button" className={styles.card} data-selected={selected} disabled={disabled} onClick={onClick} aria-label={label}>
+    <button type="button" className={styles.card} data-selected={selected} data-view-only={viewOnly} disabled={disabled || viewOnly} onClick={onClick} aria-label={label}>
       <span className={styles.art}><ItemImage type={item.type} id={item.id} /></span>
       <span className={styles.info}>
         <span className={styles.name}>{itemName(item, lang)}</span>

@@ -187,6 +187,11 @@ const th = {
   jsonText: 'ข้อมูลโปรไฟล์',
   compareJson: 'เทียบก่อนบันทึก',
   closeJson: 'ปิดโดยไม่บันทึก',
+  type_item: 'ไอเทม',
+  type_monster: 'มอนสเตอร์',
+  type_UNKNOWN: 'ยังไม่ระบุหมวด',
+  viewOnly: 'ดูอย่างเดียว',
+  localCatalog: 'ชื่อและรูปมาจากไฟล์เกมในเครื่อง PS อาจยังเสกไม่ได้ทุกชิ้น',
 };
 
 export type MessageKey = keyof typeof th;
@@ -380,6 +385,11 @@ const en: Record<MessageKey, string> = {
   jsonText: 'Profile data',
   compareJson: 'Compare before saving',
   closeJson: 'Close without saving',
+  type_item: 'Items',
+  type_monster: 'Monsters',
+  type_UNKNOWN: 'No category yet',
+  viewOnly: 'View only',
+  localCatalog: 'Names and images come from local game files. The PS may not grant all of them yet',
 };
 
 export const messages = { th, en };

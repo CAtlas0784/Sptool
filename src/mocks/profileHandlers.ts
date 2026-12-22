@@ -40,11 +40,14 @@ type State = {
 /** สัญญาเฟส 2 และ 3 ที่ฝั่งเว็บเสนอ ดู docs/API_PROPOSAL.md */
 export function createProfileHandlers({ ok, fail, denied, findPlayer, inventories, revisions, touch }: Context) {
   const states = new Map<string, State>();
+  // ใช้ตัวละครจากไฟล์เกมถ้ามี รูปจะได้ขึ้นในโหมดจำลองด้วย
+  const real = mockCatalog.filter((item) => item.type === 'character' && item.id > 1000 && item.id < 900000);
+  const [one, two] = [real[0]?.id ?? 910001, real[1]?.id ?? 910002];
   const stateOf = (uid: string): State => {
     const state = states.get(uid) ?? {
       characters: [
-        { id: 910001, level: 1, breakLevel: 0, motiveId: 'MOCK-M1', equipmentIds: [], talents: [{ id: 940001, level: 1 }, { id: 940002, level: 0 }] },
-        { id: 910002, level: 20, breakLevel: 1, motiveId: null, equipmentIds: ['MOCK-E1'], talents: [] },
+        { id: one, level: 1, breakLevel: 0, motiveId: 'MOCK-M1', equipmentIds: [], talents: [{ id: 940001, level: 1 }, { id: 940002, level: 0 }] },
+        { id: two, level: 20, breakLevel: 1, motiveId: null, equipmentIds: ['MOCK-E1'], talents: [] },
       ],
       motives: [
         { uniqueId: 'MOCK-M1', id: 920001, level: 1, breakLevel: 0, refine: 1 },
@@ -54,14 +57,14 @@ export function createProfileHandlers({ ok, fail, denied, findPlayer, inventorie
         { uniqueId: 'MOCK-E1', id: 930001, refineLevels: [0, 0, 0], enchants: [{ id: 950001, level: 1 }] },
         { uniqueId: 'MOCK-E2', id: 930002, refineLevels: [3, 0, 0], enchants: [] },
       ],
-      teams: [{ id: 1, name: 'MOCK', characterIds: [910001, 910002] }, { id: 2, name: 'MOCK 2', characterIds: [910001] }],
+      teams: [{ id: 1, name: 'MOCK', characterIds: [one, two] }, { id: 2, name: 'MOCK 2', characterIds: [one] }],
       activeTeamId: 1,
       account: { name: findPlayer(uid)?.name ?? 'MOCK', gender: 'male', teamLevel: 1, worldLevel: 1 },
     };
     states.set(uid, state);
     return state;
   };
-  const nameOf = (id: number) => mockCatalog.find((item) => item.id === id)?.name;
+  const nameOf = (id: number) => mockCatalog.find((item) => item.id === id && item.type === 'character')?.name;
   const mockName = (kind: string, id: number) => ({ th: `MOCK ${kind} ${id}`, en: `MOCK ${kind} ${id}` });
 
   /** ตรวจ token และผู้เล่นก่อนทุก route */

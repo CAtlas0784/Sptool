@@ -126,8 +126,9 @@ function AddCharacter({ uid, roster }: { uid: string; roster: Roster }) {
     <section className={styles.editor}>
       <h2>{t('addCharacter')} · {uid}</h2>
       <CommandResult command={command} />
-      <CatalogBrowser
+      <div><CatalogBrowser
         types={['character']}
+        localTypes={['character']}
         renderItem={(item) => {
           const owned = roster.characters.some((character) => character.id === item.id);
           return (
@@ -140,7 +141,7 @@ function AddCharacter({ uid, roster }: { uid: string; roster: Roster }) {
             />
           );
         }}
-      />
+      /></div>
     </section>
   );
 }

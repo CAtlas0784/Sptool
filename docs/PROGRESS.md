@@ -35,6 +35,8 @@
 - รูปอยู่นอก repo ที่ `E:\Archive\SPTool-images` ตั้งใน `ITEM_IMAGE_DIR` ห้ามเอาขึ้น repo
 - Export ด้วย DEDUCER จาก client 1.0.67.8 เฉพาะไอคอนที่ `c_itemuitable.Icon` และ `c_characterclienttable.HeadIcon` ระบุ
 - ได้ 3,022 จาก 3,199 ไอเทม และตัวละครครบ 31 ตัว ย่อไม่เกิน 256 px รวม 211 MB
+- มอนสเตอร์ครบ 114 แบบ ใช้ดูอย่างเดียว
+- `catalog.json` ในโฟลเดอร์เดียวกันมีชื่อไทย/อังกฤษและเพดานถือ สร้างจากตารางเกม 1.0.67.8 ใช้เฉพาะตอน PS ตอบว่าไม่มี `/catalog`
 - ID ที่ไม่มีรูปใช้ไอคอนกลาง ตอน build ต้องคัดลอกโฟลเดอร์ไปไว้ที่ `dist/item-images` เอง
 
 ## ผลตรวจ GaC-srtool

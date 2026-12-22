@@ -13,7 +13,7 @@ export function ItemImage({ type, id }: { type: string; id: number }) {
   if (__ITEM_IMAGES__ && !missing) {
     return (
       <img
-        src={`/item-images/${type === 'character' ? 'character' : 'item'}/${id}.png`}
+        src={`/item-images/${type === 'character' || type === 'monster' ? type : 'item'}/${id}.png`}
         alt=""
         loading="lazy"
         onError={() => setMissing(true)}

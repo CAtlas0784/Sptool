@@ -5,22 +5,26 @@ import type { GrantItem, Inventory } from '../../api/schemas';
 import { ItemImage } from '../../components/ItemImage';
 import { numberProblem } from '../../components/NumberField';
 import { itemName, typeName, useI18n } from '../../i18n/i18n';
+import { localGroup, matches, useLocalCatalog } from '../catalog/localCatalog';
 import { useSession, useStatus } from '../connection/session';
 import { lineKey } from '../grants/cartLines';
 import { CommandResult, usePlayerCommand } from '../players/command';
 import { PlayerPage, QueryView } from '../players/PlayerPage';
 import styles from './inventory.module.css';
 
-function InventoryTable({ uid, inventory }: { uid: string; inventory: Inventory }) {
+function InventoryTable({ uid, inventory: { items } }: { uid: string; inventory: Inventory }) {
   const { t, lang } = useI18n();
   const canEdit = useStatus().data?.features.includes('inventory-edit');
+  // PS ยังไม่ส่งชื่อมา จึงเติมจากไฟล์เกมในเครื่องถ้ามี
+  const local = new Map(useLocalCatalog().filter((item) => localGroup(item) === 'item').map((item) => [item.id, item.name]));
   const [text, setText] = useState('');
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const command = usePlayerCommand(uid, (session, items: GrantItem[]) => api.setInventory(session, uid, items));
 
-  const q = text.trim().toLowerCase();
-  const shown = inventory.items.filter(({ id, name }) => [String(id), name?.th, name?.en].some((value) => value?.toLowerCase().includes(q)));
-  const changed = inventory.items.filter((item) => {
+  const shown = items
+    .map((item) => ({ item, name: item.name ?? local.get(item.id) }))
+    .filter(({ item, name }) => matches({ id: item.id, name }, text.trim()));
+  const changed = items.filter((item) => {
     const draft = item.uniqueId ? undefined : drafts[lineKey(item)];
     return draft !== undefined && draft !== String(item.amount);
   });
@@ -34,17 +38,17 @@ function InventoryTable({ uid, inventory }: { uid: string; inventory: Inventory 
   return (
     <>
       <CommandResult command={command} />
-      {inventory.items.length === 0 ? <p className="notice">{t('inventoryEmpty')}</p> : (
+      {items.length === 0 ? <p className="notice">{t('inventoryEmpty')}</p> : (
         <input type="search" className={styles.search} value={text} onChange={(event) => setText(event.target.value)} placeholder={t('search')} aria-label={t('search')} />
       )}
-      {inventory.items.length > 0 && shown.length === 0 && <p className="notice">{t('noResults', { q: text.trim() })}</p>}
+      {items.length > 0 && shown.length === 0 && <p className="notice">{t('noResults', { q: text.trim() })}</p>}
       {shown.length > 0 && (
         <table className={styles.table}>
           <thead>
             <tr><th scope="col">{t('item')}</th><th scope="col">{t('category')}</th><th scope="col">{t('amount')}</th></tr>
           </thead>
           <tbody>
-            {shown.map((item) => {
+            {shown.map(({ item, name }) => {
               const key = lineKey(item);
               const value = drafts[key] ?? String(item.amount);
               return (
@@ -53,7 +57,7 @@ function InventoryTable({ uid, inventory }: { uid: string; inventory: Inventory 
                     <span className={styles.item}>
                       <span className={styles.art}><ItemImage type={item.type} id={item.id} /></span>
                       <span>
-                        {itemName(item, lang)}
+                        {itemName({ id: item.id, name }, lang)}
                         <span className={styles.id}>ID {item.id}{item.uniqueId && ` · ${item.uniqueId}`}</span>
                         {changed.includes(item) && <span className={styles.pending}>{t('notSaved', { from: item.amount.toLocaleString() })}</span>}
                       </span>
@@ -68,7 +72,7 @@ function InventoryTable({ uid, inventory }: { uid: string; inventory: Inventory 
                         value={value}
                         disabled={command.isPending}
                         onChange={(event) => setDrafts({ ...drafts, [key]: event.target.value.trim() })}
-                        aria-label={t('amountOf', { name: itemName(item, lang) })}
+                        aria-label={t('amountOf', { name: itemName({ id: item.id, name }, lang) })}
                         aria-invalid={numberProblem(value, 0, null) !== null}
                       />
                     ) : item.amount.toLocaleString()}

@@ -8,8 +8,8 @@ import { mockEnabled } from './mocks/enabled';
 import './styles/base.css';
 
 if (mockEnabled) {
-  const { worker } = await import('./mocks/browser');
-  await worker.start({ onUnhandledFrame: 'bypass', quiet: true });
+  const { createWorker } = await import('./mocks/browser');
+  await (await createWorker()).start({ onUnhandledFrame: 'bypass', quiet: true });
 }
 
 const root = document.getElementById('root');

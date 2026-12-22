@@ -11,6 +11,7 @@ import { CatalogCard } from './CatalogCard';
 
 // สัญญายังไม่มี endpoint บอกรายการหมวด ใช้เฉพาะสองหมวดที่ปรากฏในสัญญา
 const TYPES: [string, ...string[]] = ['material', 'currency'];
+const LOCAL_TYPES: [string, ...string[]] = ['item', 'monster'];
 
 function ItemCard({ item }: { item: CatalogItem }) {
   const { t, lang } = useI18n();
@@ -20,9 +21,10 @@ function ItemCard({ item }: { item: CatalogItem }) {
     <CatalogCard
       item={item}
       label={t('addItem', { name: itemName(item, lang), id: item.id })}
-      note={!item.enabled ? t('itemDisabled') : line && `✓ ${t('inCart', { amount: line.amount })}`}
+      note={!item.enabled ? t(item.type === 'monster' ? 'viewOnly' : 'itemDisabled') : line && `✓ ${t('inCart', { amount: line.amount })}`}
       selected={line !== undefined}
       disabled={!item.enabled || locked}
+      viewOnly={item.type === 'monster'}
       onClick={() => add(item)}
     />
   );
@@ -75,7 +77,7 @@ export function ItemsPage() {
     <main className={styles.layout}>
       <h1 className="visually-hidden">{t('navItems')}</h1>
       <section>
-        <CatalogBrowser types={TYPES} renderItem={(item) => <ItemCard item={item} />} whenMissing={<AddById />} />
+        <CatalogBrowser types={TYPES} localTypes={LOCAL_TYPES} renderItem={(item) => <ItemCard item={item} />} whenMissing={<AddById />} />
       </section>
       <aside className={styles.aside}><Cart /></aside>
       <CartSheet />

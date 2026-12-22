@@ -8,32 +8,52 @@ import { NeedsToken } from '../connection/NeedsToken';
 import { useSession } from '../connection/session';
 import { lineKey } from '../grants/cartLines';
 import styles from './catalog.module.css';
+import { localGroup, matches, useLocalCatalog } from './localCatalog';
 import { useDebounced } from './useDebounced';
+
+const LOCAL_PAGE_SIZE = 48;
 
 type Props = {
   types: [string, ...string[]];
+  /** หมวดที่ใช้เมื่อค้นจากไฟล์เกมในเครื่อง */
+  localTypes: [string, ...string[]];
   renderItem: (item: CatalogItem) => ReactNode;
-  /** แสดงแทนรายการเมื่อ PS ยังไม่มี route catalog */
+  /** แสดงเมื่อ PS ยังไม่มี route catalog */
   whenMissing?: ReactNode;
 };
 
-export function CatalogBrowser({ types, renderItem, whenMissing }: Props) {
+export function CatalogBrowser({ types, localTypes, renderItem, whenMissing }: Props) {
   const { t } = useI18n();
   const { session, needsToken } = useSession();
-  const [type, setType] = useState(types[0]);
+  const localItems = useLocalCatalog();
+  const [chosen, setType] = useState(types[0]);
   const [text, setText] = useState('');
   const [page, setPage] = useState(1);
   const q = useDebounced(text.trim(), 250);
-  const catalog = useQuery({
+  // key เดียวกับหน้าแรกของรายการปกติ จึงไม่ยิงคำขอเพิ่ม แต่ยังรู้ว่า PS ไม่มี route นี้แม้คำค้นจะเปลี่ยน
+  const first = useQuery({
     enabled: !needsToken,
+    queryKey: ['catalog', session.baseUrl, types[0], '', 1],
+    queryFn: ({ signal }) => api.catalog(session, { type: types[0], q: '', page: 1 }, signal),
+  });
+  const missing = !needsToken && first.error instanceof ApiError && first.error.code === 'NOT_FOUND';
+  const local = missing && localItems.length > 0;
+  const options = local ? localTypes : types;
+  const type = options.includes(chosen) ? chosen : options[0];
+  const catalog = useQuery({
+    enabled: !needsToken && !missing,
     queryKey: ['catalog', session.baseUrl, type, q, page],
     queryFn: ({ signal }) => api.catalog(session, { type, q, page }, signal),
     placeholderData: keepPreviousData,
   });
 
-  if (!needsToken && whenMissing && catalog.error instanceof ApiError && catalog.error.code === 'NOT_FOUND') return whenMissing;
+  if (missing && !local) return whenMissing ?? <p className="notice">{t('noCatalog')}</p>;
 
-  const pages = catalog.data ? Math.max(1, Math.ceil(catalog.data.total / catalog.data.pageSize)) : 1;
+  const found = local ? localItems.filter((item) => localGroup(item) === type && matches(item, q)) : [];
+  const data = local
+    ? { items: found.slice((page - 1) * LOCAL_PAGE_SIZE, page * LOCAL_PAGE_SIZE), pageSize: LOCAL_PAGE_SIZE, total: found.length }
+    : catalog.data;
+  const pages = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1;
   return (
     <>
       <div className={styles.toolbar}>
@@ -44,28 +64,29 @@ export function CatalogBrowser({ types, renderItem, whenMissing }: Props) {
           placeholder={t('search')}
           aria-label={t('search')}
         />
-        {types.length > 1 && (
+        {options.length > 1 && (
           <select value={type} onChange={(event) => { setType(event.target.value); setPage(1); }} aria-label={t('category')}>
-            {types.map((value) => <option key={value} value={value}>{typeName(value, t)}</option>)}
+            {options.map((value) => <option key={value} value={value}>{typeName(value, t)}</option>)}
           </select>
         )}
       </div>
       {needsToken && <NeedsToken />}
+      {local && <p className={styles.count}>{t('localCatalog')}</p>}
       {catalog.isLoading && <p role="status" className="notice">{t('loading')}</p>}
-      {catalog.isError && !needsToken && (
+      {catalog.isError && !needsToken && !missing && (
         <div role="alert" className="notice">
           <p className="error">{errorText(catalog.error, t)}</p>
           <button type="button" onClick={() => catalog.refetch()}>{t('retry')}</button>
         </div>
       )}
-      {catalog.isSuccess && !needsToken && (
+      {data && !needsToken && !(catalog.isError && !local) && (
         <>
-          <p role="status" className={styles.count}>{t('resultCount', { count: catalog.data.total })}</p>
-          {catalog.data.items.length === 0 ? (
+          <p role="status" className={styles.count}>{t('resultCount', { count: data.total.toLocaleString() })}</p>
+          {data.items.length === 0 ? (
             <p className="notice">{q ? t('noResults', { q }) : t('emptyCategory')}</p>
           ) : (
             <ul className={styles.grid} aria-busy={catalog.isPlaceholderData}>
-              {catalog.data.items.map((item) => <li key={lineKey(item)}>{renderItem(item)}</li>)}
+              {data.items.map((item) => <li key={lineKey(item)}>{renderItem(item)}</li>)}
             </ul>
           )}
           {pages > 1 && (
