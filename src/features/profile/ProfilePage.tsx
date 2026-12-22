@@ -159,8 +159,9 @@ function Import({ uid }: { uid: string }) {
   const apply = useMutation({
     mutationFn: ({ mode, file }: { mode: ImportMode; file: Profile }) => api.saveProfile(session, uid, mode, file),
     onSuccess: () => {
+      setDraft(null);
       compare.reset();
-      for (const key of ['inventory', 'roster']) void queryClient.invalidateQueries({ queryKey: [key, session.baseUrl, uid] });
+      void queryClient.invalidateQueries({ predicate: ({ queryKey }) => queryKey.includes(uid) });
     },
     onError: (error, { file }) => {
       const conflict = error instanceof ApiError && error.code === 'PROFILE_CONFLICT';
@@ -171,16 +172,20 @@ function Import({ uid }: { uid: string }) {
     },
   });
 
-  const open = async (input: HTMLInputElement) => {
-    const chosen = input.files?.[0];
-    if (!chosen) return;
+  const [draft, setDraft] = useState<string | null>(null);
+  const edit = useMutation({
+    mutationFn: () => api.profile(session, uid),
+    onSuccess: (profile) => setDraft(JSON.stringify(profile, null, 2)),
+  });
+
+  const open = async (content: string | Promise<string>) => {
     setUnreadable(null);
     setNotice(null);
     apply.reset();
     compare.reset();
     let json: unknown;
     try {
-      json = JSON.parse(await chosen.text());
+      json = JSON.parse(await content);
     } catch {
       setUnreadable('JSON');
       return;
@@ -197,8 +202,23 @@ function Import({ uid }: { uid: string }) {
       <label className={styles.file}>
         <span>{t('importFile')}</span>
         {/* ล้างค่าตอนกด เพื่อให้เลือกไฟล์เดิมซ้ำได้หลังแก้ไข */}
-        <input type="file" accept="application/json,.json" disabled={compare.isPending || apply.isPending} onClick={(event) => { event.currentTarget.value = ''; }} onChange={(event) => void open(event.target)} />
+        <input type="file" accept="application/json,.json" disabled={compare.isPending || apply.isPending} onClick={(event) => { event.currentTarget.value = ''; }} onChange={(event) => { const chosen = event.target.files?.[0]; if (chosen) void open(chosen.text()); }} />
       </label>
+      {draft === null ? (
+        <button type="button" disabled={edit.isPending} onClick={() => edit.mutate()}>{t('editJson')}</button>
+      ) : (
+        <div className={styles.json}>
+          <label className="field">
+            <span>{t('jsonText')}</span>
+            <textarea rows={16} value={draft} onChange={(event) => setDraft(event.target.value)} spellCheck={false} />
+          </label>
+          <div className={styles.jsonActions}>
+            <button type="button" disabled={compare.isPending || apply.isPending} onClick={() => void open(draft)}>{t('compareJson')}</button>
+            <button type="button" onClick={() => setDraft(null)}>{t('closeJson')}</button>
+          </div>
+        </div>
+      )}
+      {edit.isError && <p role="alert" className="error">{errorText(edit.error, t)}</p>}
       {unreadable && <p role="alert" className="error">{t('importUnreadable', { path: unreadable })}</p>}
       {notice && <p role="alert" className="error">{notice}</p>}
       {apply.isError && !notice && <p role="alert" className="error">{errorText(apply.error, t)}</p>}

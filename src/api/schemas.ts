@@ -74,7 +74,14 @@ const motiveSchema = z.object({
   breakLevel: level,
   refine: level,
 });
-const equipmentSchema = z.object({ uniqueId: z.string(), id, name: catalogItemSchema.shape.name });
+const equipmentSchema = z.object({
+  uniqueId: z.string(),
+  id,
+  name: catalogItemSchema.shape.name,
+  refineLevels: z.array(level).default([]),
+  enchants: z.array(z.object({ id, level })).default([]),
+});
+const limit = level.nullish();
 
 export const rosterSchema = z.object({
   characters: z.array(
@@ -85,13 +92,42 @@ export const rosterSchema = z.object({
       breakLevel: level,
       motiveId: z.string().nullable(),
       equipmentIds: z.array(z.string()),
+      talents: z.array(z.object({ id, level, name: catalogItemSchema.shape.name })).default([]),
     }),
   ),
   motives: z.array(motiveSchema),
   equipment: z.array(equipmentSchema),
   /** null คือ PS ไม่ได้บอกเพดาน เว็บจะไม่เดา */
-  limits: z.object({ level: level.nullable(), breakLevel: level.nullable() }),
+  limits: z.object({
+    level: limit,
+    breakLevel: limit,
+    talent: limit,
+    motiveLevel: limit,
+    motiveBreakLevel: limit,
+    motiveRefine: limit,
+    equipmentRefine: limit,
+    enchant: limit,
+  }),
 });
+
+const teamSchema = z.object({ id, name: z.string(), characterIds: z.array(id) });
+export const teamsSchema = z.object({
+  teams: z.array(teamSchema),
+  activeTeamId: id,
+  maxMembers: z.number().int().positive(),
+});
+
+export const accountSchema = z.object({
+  name: z.string(),
+  gender: z.enum(['male', 'female']),
+  teamLevel: level,
+  worldLevel: level,
+  limits: z.object({ teamLevel: limit, worldLevel: limit }),
+});
+
+/** destructive คือคำสั่งที่ลบข้อมูล เว็บจะถามยืนยันก่อนส่ง */
+export const commandsSchema = z.array(z.object({ name: z.string(), usage: z.string(), destructive: z.boolean().default(false) }));
+export const commandReplySchema = z.object({ reply: z.string() });
 
 // ใช้ looseObject ทั้งไฟล์ field ที่เว็บไม่รู้จักต้องไม่หายระหว่าง export แล้ว import
 export const profileSchema = z.looseObject({
@@ -119,7 +155,19 @@ export const validationSchema = z.object({
 export type Delivery = z.infer<typeof deliverySchema>;
 export type Roster = z.infer<typeof rosterSchema>;
 export type Character = Roster['characters'][number];
-export type CharacterPatch = Partial<Pick<Character, 'level' | 'breakLevel' | 'motiveId' | 'equipmentIds'>>;
+export type CharacterPatch = Partial<Pick<Character, 'level' | 'breakLevel' | 'motiveId' | 'equipmentIds'>> & {
+  talents?: { id: number; level: number }[];
+};
+export type Motive = Roster['motives'][number];
+export type Equipment = Roster['equipment'][number];
+export type GearPatch = Partial<Pick<Motive, 'level' | 'breakLevel' | 'refine'> & Pick<Equipment, 'refineLevels' | 'enchants'>>;
+export type Teams = z.infer<typeof teamsSchema>;
+export type Team = Teams['teams'][number];
+export type TeamPatch = { name?: string; characterIds?: number[]; active?: true };
+export type Account = z.infer<typeof accountSchema>;
+export type AccountPatch = Partial<Omit<Account, 'limits'>>;
+export type GmCommand = z.infer<typeof commandsSchema>[number];
+export type Inventory = z.infer<typeof inventorySchema>;
 export type Profile = z.infer<typeof profileSchema>;
 export type ImportMode = 'merge' | 'replace';
 export type Status = z.infer<typeof statusSchema>;

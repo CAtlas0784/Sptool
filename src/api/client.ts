@@ -1,7 +1,10 @@
 import { z } from 'zod';
 import { ApiError, ContractError, NetworkError } from './errors';
 import {
+  accountSchema,
   catalogPageSchema,
+  commandReplySchema,
+  commandsSchema,
   failSchema,
   grantResultSchema,
   inventorySchema,
@@ -11,11 +14,15 @@ import {
   rosterSchema,
   savedSchema,
   statusSchema,
+  teamsSchema,
   validationSchema,
+  type AccountPatch,
   type CharacterPatch,
+  type GearPatch,
   type GrantItem,
   type ImportMode,
   type Profile,
+  type TeamPatch,
 } from './schemas';
 
 /** token เป็น null เมื่อยังไม่ได้ใส่ หรือเมื่อ proxy ในเครื่องแนบให้เอง */
@@ -122,6 +129,47 @@ export const api = {
 
   editCharacter: (session: Session, uid: string, id: number, patch: CharacterPatch) =>
     request(session, `${player(uid)}/characters/${id}`, savedSchema, send('PATCH', patch)),
+
+  maxCharacters: (session: Session, uid: string) =>
+    request(session, `${player(uid)}/characters/max`, savedSchema, send('POST', {})),
+
+  /** ตั้งจำนวนเป็นค่าที่กำหนด ต่างจาก grant ที่เพิ่มจากของเดิม */
+  setInventory: (session: Session, uid: string, items: GrantItem[]) =>
+    request(session, `${player(uid)}/inventory`, savedSchema, send('PATCH', { items })),
+
+  addGear: (session: Session, uid: string, kind: 'motive' | 'equipment', id: number) =>
+    request(
+      session,
+      `${player(uid)}/gear`,
+      savedSchema,
+      send('POST', { kind, id }, { 'Idempotency-Key': crypto.randomUUID() }),
+    ),
+
+  editGear: (session: Session, uid: string, uniqueId: string, patch: GearPatch) =>
+    request(session, `${player(uid)}/gear/${encodeURIComponent(uniqueId)}`, savedSchema, send('PATCH', patch)),
+
+  teams: (session: Session, uid: string, signal?: AbortSignal) =>
+    request(session, `${player(uid)}/teams`, teamsSchema, { signal: signal ?? null }),
+
+  editTeam: (session: Session, uid: string, id: number, patch: TeamPatch) =>
+    request(session, `${player(uid)}/teams/${id}`, savedSchema, send('PATCH', patch)),
+
+  account: (session: Session, uid: string, signal?: AbortSignal) =>
+    request(session, `${player(uid)}/account`, accountSchema, { signal: signal ?? null }),
+
+  editAccount: (session: Session, uid: string, patch: AccountPatch) =>
+    request(session, `${player(uid)}/account`, savedSchema, send('PATCH', patch)),
+
+  commands: (session: Session, signal?: AbortSignal) =>
+    request(session, '/commands', commandsSchema, { signal: signal ?? null }),
+
+  runCommand: (session: Session, uid: string, command: string) =>
+    request(
+      session,
+      `${player(uid)}/commands`,
+      commandReplySchema,
+      send('POST', { command }, { 'Idempotency-Key': crypto.randomUUID() }),
+    ),
 
   profile: (session: Session, uid: string) => request(session, `${player(uid)}/profile`, profileSchema),
 

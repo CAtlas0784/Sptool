@@ -99,3 +99,20 @@ test('หน้าตัวละครและโปรไฟล์ใช้�
   await page.getByRole('button', { name: 'นำเข้าให้ 10001' }).click();
   await expect(page.getByText('✓ บันทึกแล้วและส่งเข้าเกมแล้ว')).toBeVisible();
 });
+
+test('หน้าเครื่องมือที่เหลือไม่ล้นจอ', async ({ page }, info) => {
+  await openSite(page);
+  for (const [link, ready] of [
+    ['อุปกรณ์', /#MOCK-M1$/],
+    ['ทีม', 'ใช้ทีมนี้'],
+    ['บัญชี', /^บันทึก/],
+    ['คำสั่ง', /^worldlevel/],
+    ['ของในตัว', null],
+  ] as const) {
+    await page.getByRole('link', { name: link, exact: true }).click();
+    if (ready) await expect(page.getByRole('button', { name: ready })).toBeVisible();
+    else await expect(page.getByRole('table')).toBeVisible();
+    await noSidewaysScroll(page);
+    await page.screenshot({ path: info.outputPath(`${new URL(page.url()).pathname.slice(1)}.png`), fullPage: true });
+  }
+});

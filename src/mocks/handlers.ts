@@ -32,7 +32,7 @@ export function createHandlers() {
 
     http.get(`${BASE}/status`, ({ request }) =>
       denied(request) ??
-      HttpResponse.json(ok({ apiVersion: 'MOCK-1', gameVersion: 'MOCK', features: ['players', 'inventory', 'grants', 'characters', 'profile', 'unlock'] })),
+      HttpResponse.json(ok({ apiVersion: 'MOCK-1', gameVersion: 'MOCK', features: ['players', 'inventory', 'grants', 'characters', 'profile', 'unlock', 'inventory-edit', 'characters-max', 'gear', 'teams', 'account', 'commands'] })),
     ),
 
     http.get(`${BASE}/players`, ({ request }) =>

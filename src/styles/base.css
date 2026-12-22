@@ -76,3 +76,14 @@ a.button {
   position: absolute; width: 1px; height: 1px; margin: -1px;
   overflow: hidden; clip-path: inset(50%); white-space: nowrap;
 }
+
+.page { width: 100%; max-width: 60rem; margin: 0 auto; padding: 0.5rem 1rem 1rem; }
+.field { display: flex; flex-direction: column; gap: 0.25rem; min-width: 0; }
+.field input, .field select, .field textarea { width: 100%; }
+.fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 1rem; }
+.stack { display: flex; flex-direction: column; gap: 1rem; margin-top: 0.75rem; }
+
+textarea {
+  font: 0.9375rem/1.5 ui-monospace, Consolas, monospace; color: inherit; padding: 0.75rem;
+  background: var(--sunk); border: 1px solid var(--line-strong); border-radius: var(--radius); resize: vertical;
+}

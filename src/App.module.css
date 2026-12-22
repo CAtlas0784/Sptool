@@ -16,7 +16,7 @@
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem;
   width: 100%; max-width: 88rem; margin: 0 auto; padding: 0.75rem 1rem;
 }
-.workbar nav { display: flex; gap: 0.25rem; }
+.workbar nav { display: flex; flex-wrap: wrap; gap: 0.25rem; }
 .workbar nav a {
   display: inline-flex; align-items: center; min-height: 44px; padding: 0 0.875rem;
   border-radius: var(--radius); color: var(--muted); text-decoration: none;
@@ -32,6 +32,6 @@
 @media (max-width: 560px) {
   .actions { gap: 0; }
   .workbar { flex-direction: column; align-items: stretch; }
-  .workbar nav { gap: 0; }
-  .workbar nav a { flex: 1; justify-content: center; padding: 0 0.25rem; }
+  .workbar nav { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; }
+  .workbar nav a { justify-content: center; padding: 0 0.125rem; }
 }

@@ -1,14 +1,97 @@
 import { useQuery } from '@tanstack/react-query';
+import { useState } from 'react';
 import { api } from '../../api/client';
+import type { GrantItem, Inventory } from '../../api/schemas';
 import { ItemImage } from '../../components/ItemImage';
-import { errorText, itemName, typeName, useI18n } from '../../i18n/i18n';
-import { NeedsToken } from '../connection/NeedsToken';
-import { useSession } from '../connection/session';
-import { useGrants } from '../grants/GrantProvider';
+import { numberProblem } from '../../components/NumberField';
+import { itemName, typeName, useI18n } from '../../i18n/i18n';
+import { useSession, useStatus } from '../connection/session';
+import { lineKey } from '../grants/cartLines';
+import { CommandResult, usePlayerCommand } from '../players/command';
+import { PlayerPage, QueryView } from '../players/PlayerPage';
 import styles from './inventory.module.css';
 
-function InventoryTable({ uid }: { uid: string }) {
+function InventoryTable({ uid, inventory }: { uid: string; inventory: Inventory }) {
   const { t, lang } = useI18n();
+  const canEdit = useStatus().data?.features.includes('inventory-edit');
+  const [text, setText] = useState('');
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const command = usePlayerCommand(uid, (session, items: GrantItem[]) => api.setInventory(session, uid, items));
+
+  const q = text.trim().toLowerCase();
+  const shown = inventory.items.filter(({ id, name }) => [String(id), name?.th, name?.en].some((value) => value?.toLowerCase().includes(q)));
+  const changed = inventory.items.filter((item) => {
+    const draft = item.uniqueId ? undefined : drafts[lineKey(item)];
+    return draft !== undefined && draft !== String(item.amount);
+  });
+  const valid = changed.every((item) => numberProblem(drafts[lineKey(item)] ?? '', 0, null) === null);
+  const save = () =>
+    command.mutate(
+      changed.map(({ type, id, amount }) => ({ type, id, amount: Number(drafts[lineKey({ type, id })] ?? amount) })),
+      { onSuccess: () => setDrafts({}) },
+    );
+
+  return (
+    <>
+      <CommandResult command={command} />
+      {inventory.items.length === 0 ? <p className="notice">{t('inventoryEmpty')}</p> : (
+        <input type="search" className={styles.search} value={text} onChange={(event) => setText(event.target.value)} placeholder={t('search')} aria-label={t('search')} />
+      )}
+      {inventory.items.length > 0 && shown.length === 0 && <p className="notice">{t('noResults', { q: text.trim() })}</p>}
+      {shown.length > 0 && (
+        <table className={styles.table}>
+          <thead>
+            <tr><th scope="col">{t('item')}</th><th scope="col">{t('category')}</th><th scope="col">{t('amount')}</th></tr>
+          </thead>
+          <tbody>
+            {shown.map((item) => {
+              const key = lineKey(item);
+              const value = drafts[key] ?? String(item.amount);
+              return (
+                <tr key={`${key}:${item.uniqueId ?? ''}`}>
+                  <td>
+                    <span className={styles.item}>
+                      <span className={styles.art}><ItemImage type={item.type} id={item.id} /></span>
+                      <span>
+                        {itemName(item, lang)}
+                        <span className={styles.id}>ID {item.id}{item.uniqueId && ` · ${item.uniqueId}`}</span>
+                        {changed.includes(item) && <span className={styles.pending}>{t('notSaved', { from: item.amount.toLocaleString() })}</span>}
+                      </span>
+                    </span>
+                  </td>
+                  <td>{typeName(item.type, t)}</td>
+                  <td>
+                    {canEdit && !item.uniqueId ? (
+                      <input
+                        inputMode="numeric"
+                        className={styles.amount}
+                        value={value}
+                        disabled={command.isPending}
+                        onChange={(event) => setDrafts({ ...drafts, [key]: event.target.value.trim() })}
+                        aria-label={t('amountOf', { name: itemName(item, lang) })}
+                        aria-invalid={numberProblem(value, 0, null) !== null}
+                      />
+                    ) : item.amount.toLocaleString()}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      )}
+      {changed.length > 0 && (
+        <div className={styles.save}>
+          <button type="button" className="primary" disabled={!valid || command.isPending} onClick={save}>
+            {command.isPending ? t('saving') : t('saveCount', { count: changed.length, uid })}
+          </button>
+          <button type="button" disabled={command.isPending} onClick={() => setDrafts({})}>{t('undoEdits')}</button>
+        </div>
+      )}
+    </>
+  );
+}
+
+function InventoryLoader({ uid }: { uid: string }) {
   const { session, needsToken } = useSession();
   const inventory = useQuery({
     enabled: !needsToken,
@@ -16,52 +99,10 @@ function InventoryTable({ uid }: { uid: string }) {
     queryFn: ({ signal }) => api.inventory(session, uid, signal),
     refetchOnMount: 'always',
   });
-
-  if (needsToken) return <NeedsToken />;
-  if (inventory.isPending) return <p role="status" className="notice">{t('loading')}</p>;
-  if (inventory.isError) {
-    return (
-      <div role="alert" className="notice">
-        <p className="error">{errorText(inventory.error, t)}</p>
-        <button type="button" onClick={() => inventory.refetch()}>{t('retry')}</button>
-      </div>
-    );
-  }
-  if (!inventory.data.items.length) return <p className="notice">{t('inventoryEmpty')}</p>;
-  return (
-    <table className={styles.table}>
-      <thead>
-        <tr><th scope="col">{t('item')}</th><th scope="col">{t('category')}</th><th scope="col">{t('amount')}</th></tr>
-      </thead>
-      <tbody>
-        {inventory.data.items.map((item) => (
-          <tr key={`${item.type}:${item.id}:${item.uniqueId ?? ''}`}>
-            <td>
-              <span className={styles.item}>
-                <span className={styles.art}><ItemImage type={item.type} id={item.id} /></span>
-                <span>
-                  {itemName(item, lang)}
-                  <span className={styles.id}>ID {item.id}{item.uniqueId && ` · ${item.uniqueId}`}</span>
-                </span>
-              </span>
-            </td>
-            <td>{typeName(item.type, t)}</td>
-            <td>{item.amount.toLocaleString()}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  );
+  return <QueryView query={inventory}>{(data) => <InventoryTable uid={uid} inventory={data} />}</QueryView>;
 }
 
 export function InventoryPage() {
   const { t } = useI18n();
-  const { uid } = useGrants();
-  const { needsToken } = useSession();
-  return (
-    <main className={styles.page}>
-      <h1>{t('inventoryTitle')}{uid && ` ${uid}`}</h1>
-      {uid ? <InventoryTable uid={uid} /> : needsToken ? <NeedsToken /> : <p className="notice">{t('inventoryChoose')}</p>}
-    </main>
-  );
+  return <PlayerPage title={t('inventoryTitle')}>{(uid) => <InventoryLoader uid={uid} />}</PlayerPage>;
 }
