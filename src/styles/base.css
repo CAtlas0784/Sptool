@@ -1,0 +1,78 @@
+:root {
+  --bg: #11151c;
+  --surface: #191f29;
+  --surface-hover: #212936;
+  --sunk: #0c0f14;
+  --line: #2b3442;
+  --line-strong: #66748a;
+  --text: #e9edf4;
+  --muted: #a3afc0;
+  --accent: #a9b8ff;
+  --accent-hover: #c3ceff;
+  --on-accent: #11151c;
+  --danger: #ff9b91;
+  --radius: 8px;
+  color-scheme: dark;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-width: 320px;
+  background: var(--bg);
+  color: var(--text);
+  font: 400 1rem/1.55 'IBM Plex Sans Thai', 'Leelawadee UI', system-ui, sans-serif;
+}
+
+#root { min-height: 100dvh; display: flex; flex-direction: column; }
+#root > main { flex: 1; }
+
+h1, h2, p, ul { margin: 0; }
+h1 { font-size: 1.375rem; line-height: 1.35; }
+h2 { font-size: 1.125rem; }
+ul { padding: 0; list-style: none; }
+
+button, input, select { font: inherit; color: inherit; }
+
+input, select {
+  min-height: 44px;
+  min-width: 0;
+  padding: 0 0.75rem;
+  background: var(--sunk);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+}
+input::placeholder { color: var(--muted); opacity: 1; }
+input[aria-invalid='true'] { border-color: var(--danger); }
+
+button {
+  min-height: 44px;
+  padding: 0 0.875rem;
+  background: transparent;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+button:hover:not(:disabled) { background: var(--surface-hover); }
+button:disabled, input:disabled, select:disabled { cursor: not-allowed; opacity: 0.6; }
+
+a { color: inherit; }
+a.button {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 0.875rem;
+  border: 1px solid; border-radius: var(--radius); text-decoration: none;
+}
+
+.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
+.primary:hover:not(:disabled) { background: var(--accent-hover); }
+
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.error { color: var(--danger); overflow-wrap: anywhere; }
+.notice { padding: 3rem 1rem; text-align: center; color: var(--muted); }
+.notice > * + * { margin-top: 0.75rem; }
+
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; margin: -1px;
+  overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}

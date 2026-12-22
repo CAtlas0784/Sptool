@@ -1,0 +1,6 @@
+.picker { max-width: 100%; }
+.label { display: flex; align-items: center; gap: 0.625rem; }
+.label > span { color: var(--muted); }
+.label select { flex: 1; width: 20rem; }
+.online { white-space: nowrap; }
+.offline { color: var(--muted); white-space: nowrap; }

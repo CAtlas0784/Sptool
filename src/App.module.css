@@ -1,0 +1,36 @@
+.header {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.75rem;
+  padding: 0.5rem 1rem; border-bottom: 1px solid var(--line);
+}
+.brand { display: inline-flex; align-items: center; gap: 0.5rem; font-weight: 600; font-size: 1.125rem; }
+.mock { padding: 0 0.5rem; border: 1px dashed var(--line-strong); border-radius: 4px; font-size: 0.875rem; color: var(--muted); }
+.actions { display: flex; align-items: center; gap: 0.5rem; margin-left: auto; }
+.actions button { padding: 0 0.625rem; border-color: transparent; font-size: 0.9375rem; }
+.connection {
+  display: inline-flex; align-items: center; min-height: 44px; padding: 0 0.625rem;
+  border-radius: var(--radius); font-size: 0.9375rem; text-decoration: none; white-space: nowrap;
+}
+.connection:hover { background: var(--surface-hover); }
+
+.workbar {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem;
+  width: 100%; max-width: 88rem; margin: 0 auto; padding: 0.75rem 1rem;
+}
+.workbar nav { display: flex; gap: 0.25rem; }
+.workbar nav a {
+  display: inline-flex; align-items: center; min-height: 44px; padding: 0 0.875rem;
+  border-radius: var(--radius); color: var(--muted); text-decoration: none;
+}
+.workbar nav a:hover { background: var(--surface); color: var(--text); }
+.workbar nav a[aria-current='page'] { background: var(--surface-hover); color: var(--text); font-weight: 600; }
+
+.footer { padding: 1rem; color: var(--muted); font-size: 0.875rem; text-align: center; }
+
+@media (max-width: 860px) {
+  .footer { padding-bottom: 5.5rem; }
+}
+@media (max-width: 560px) {
+  .actions { gap: 0; }
+  .workbar { flex-direction: column; align-items: stretch; }
+  .workbar nav a { flex: 1; justify-content: center; }
+}

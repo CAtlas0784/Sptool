@@ -1,0 +1,115 @@
+import { http, HttpResponse } from 'msw/http';
+import type { GrantItem } from '../api/schemas';
+import { DROP_ONCE_ID, MOCK_TOKEN, mockCatalog, mockPlayers, REJECTED_ID } from './data';
+
+const BASE = '*/sptool/v1';
+const PAGE_SIZE = 24;
+
+type Entry = { type: string; id: number; amount: number; uniqueId?: string };
+
+/** สร้าง state ใหม่ทุกครั้งที่เรียก test แต่ละข้อจึงไม่ปนกัน */
+export function createHandlers() {
+  const inventories = new Map<string, Entry[]>([['10001', [{ type: 'currency', id: 900001, amount: 500 }]]]);
+  const answered = new Map<string, object>();
+  let requests = 0;
+  let uniqueIds = 0;
+
+  const nextId = () => `mock_req_${++requests}`;
+  const ok = (data: unknown) => ({ ok: true, requestId: nextId(), data });
+  const fail = (status: number, code: string, message: string, path?: string) =>
+    HttpResponse.json({ ok: false, requestId: nextId(), error: { code, message, path } }, { status });
+  const denied = (request: Request) =>
+    request.headers.get('Authorization') === `Bearer ${MOCK_TOKEN}`
+      ? null
+      : fail(401, 'UNAUTHORIZED', 'MOCK: token ไม่ถูกต้อง');
+  const findPlayer = (uid: unknown) => mockPlayers.find((player) => String(player.uid) === uid);
+
+  return [
+    http.get(`${BASE}/status`, ({ request }) =>
+      denied(request) ??
+      HttpResponse.json(ok({ apiVersion: 'MOCK-1', gameVersion: 'MOCK', features: ['players', 'inventory', 'grants'] })),
+    ),
+
+    http.get(`${BASE}/players`, ({ request }) =>
+      denied(request) ??
+      HttpResponse.json(ok(mockPlayers.map(({ uid, name, online }) => ({ uid, name, online })))),
+    ),
+
+    http.get(`${BASE}/catalog/:type`, ({ request, params }) => {
+      const error = denied(request);
+      if (error) return error;
+      const search = new URL(request.url).searchParams;
+      const q = (search.get('q') ?? '').trim().toLowerCase();
+      const page = Number(search.get('page') ?? 1);
+      const found = mockCatalog.filter(
+        (item) =>
+          item.type === params.type &&
+          [String(item.id), item.name?.th, item.name?.en].some((text) => text?.toLowerCase().includes(q)),
+      );
+      return HttpResponse.json(
+        ok({ items: found.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE), page, pageSize: PAGE_SIZE, total: found.length }),
+      );
+    }),
+
+    http.get(`${BASE}/players/:uid/inventory`, ({ request, params }) => {
+      const error = denied(request);
+      if (error) return error;
+      if (!findPlayer(params.uid)) return fail(404, 'PLAYER_NOT_FOUND', 'MOCK: ไม่พบผู้เล่น');
+      const items = (inventories.get(String(params.uid)) ?? []).map((entry) => ({
+        ...entry,
+        name: mockCatalog.find((item) => item.id === entry.id)?.name,
+      }));
+      return HttpResponse.json(ok({ items }));
+    }),
+
+    http.post(`${BASE}/players/:uid/grants`, async ({ request, params }) => {
+      const error = denied(request);
+      if (error) return error;
+      const player = findPlayer(params.uid);
+      if (!player) return fail(404, 'PLAYER_NOT_FOUND', 'MOCK: ไม่พบผู้เล่น');
+      const key = request.headers.get('Idempotency-Key');
+      if (!key) return fail(400, 'INVALID_INPUT', 'MOCK: ไม่มี Idempotency-Key');
+      const previous = answered.get(key);
+      if (previous) return HttpResponse.json(previous);
+
+      const { items } = (await request.json()) as { items: GrantItem[] };
+      // ตรวจครบทุกรายการก่อนแก้ข้อมูล: สำเร็จทั้งหมดหรือไม่ทำเลย
+      for (const [index, item] of items.entries()) {
+        const known = mockCatalog.find((entry) => entry.id === item.id && entry.type === item.type);
+        if (!known?.enabled || item.id === REJECTED_ID) {
+          return fail(404, 'ITEM_NOT_FOUND', 'MOCK: ไม่พบไอเทม', `items[${index}].id`);
+        }
+        if (!Number.isSafeInteger(item.amount) || item.amount < 1) {
+          return fail(400, 'INVALID_INPUT', 'MOCK: จำนวนผิด', `items[${index}].amount`);
+        }
+        if (known.maxStack !== null && item.amount > known.maxStack) {
+          return fail(422, 'LIMIT_EXCEEDED', 'MOCK: เกินเพดาน', `items[${index}].amount`);
+        }
+      }
+
+      const bag = inventories.get(String(params.uid)) ?? [];
+      inventories.set(String(params.uid), bag);
+      const granted = items.map((item) => {
+        const owned = bag.filter((entry) => entry.id === item.id);
+        const before = owned.reduce((sum, entry) => sum + entry.amount, 0);
+        const stackable = mockCatalog.find((entry) => entry.id === item.id)?.stackable;
+        if (!stackable) {
+          for (let i = 0; i < item.amount; i++) {
+            bag.push({ type: item.type, id: item.id, amount: 1, uniqueId: `MOCK-${++uniqueIds}` });
+          }
+        } else if (owned[0]) {
+          owned[0].amount += item.amount;
+        } else {
+          bag.push({ ...item });
+        }
+        return { type: item.type, id: item.id, before, after: before + item.amount };
+      });
+
+      const answer = ok({ granted, saved: true, delivery: player.delivery });
+      answered.set(key, answer);
+      // บันทึกแล้วแต่คำตอบหายกลางทาง: กรณีที่ทำให้เสกซ้ำได้ถ้าเว็บสร้าง key ใหม่
+      if (items.some((item) => item.id === DROP_ONCE_ID)) return HttpResponse.error();
+      return HttpResponse.json(answer);
+    }),
+  ];
+}

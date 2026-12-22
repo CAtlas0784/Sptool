@@ -1,0 +1,6 @@
+.page { width: 100%; max-width: 60rem; margin: 0 auto; padding: 0.5rem 1rem 1rem; }
+.table { width: 100%; margin-top: 0.75rem; border-collapse: collapse; }
+.table th { color: var(--muted); font-weight: 400; font-size: 0.875rem; text-align: left; }
+.table th, .table td { padding: 0.625rem 0.5rem; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.table :is(th, td):last-child { text-align: right; font-variant-numeric: tabular-nums; }
+.id { display: block; color: var(--muted); font-size: 0.875rem; }
