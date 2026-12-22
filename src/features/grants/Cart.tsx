@@ -1,4 +1,5 @@
 import { useId } from 'react';
+import { ItemImage } from '../../components/ItemImage';
 import { errorText, itemName, useI18n } from '../../i18n/i18n';
 import { ConnectLink } from '../connection/NeedsToken';
 import { useSession } from '../connection/session';
@@ -27,6 +28,7 @@ function Line({ line }: { line: CartLine }) {
   return (
     <li className={styles.line}>
       <div className={styles.lineHead}>
+        <span className={styles.art}><ItemImage type={item.type} id={item.id} /></span>
         <span className={styles.lineName}>{name}</span>
         <button type="button" className={styles.remove} disabled={locked} onClick={() => remove(key)} aria-label={t('remove', { name })}>
           ×

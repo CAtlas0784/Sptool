@@ -19,6 +19,7 @@
 - `/status`, `/players`, `/inventory`, `/grants` ตรงกับ schema
 - เสก `material` ID `11201002` สำเร็จ และส่ง key เดิมซ้ำได้ผลเดิม ไม่เสกเพิ่ม
 - หลายรายการที่มี ID ผิดหนึ่งรายการ: ปฏิเสธทั้งชุดและชี้ `items[1].id`
+- เสกจากหน้าเว็บผ่าน proxy ได้จริง จำนวนใน inventory ตรง (ผู้เล่นออฟไลน์ ได้ `delivery: offline`)
 - `/catalog` ตอบ 404 `NOT_FOUND` หน้าเสกของจึงเปลี่ยนเป็นให้ใส่ ID เอง
 
 **ขั้นตอนยืนยันใน client**
@@ -32,6 +33,7 @@
 
 - รูปอยู่นอก repo ที่ `E:\Archive\SPTool-images` ตั้งใน `ITEM_IMAGE_DIR` ห้ามเอาขึ้น repo
 - Export ด้วย DEDUCER จาก client 1.0.67.8 เฉพาะไอคอนที่ `c_itemuitable.Icon` และ `c_characterclienttable.HeadIcon` ระบุ
+- ได้ 3,022 จาก 3,199 ไอเทม และตัวละครครบ 31 ตัว ย่อไม่เกิน 256 px รวม 211 MB
 - ID ที่ไม่มีรูปใช้ไอคอนกลาง ตอน build ต้องคัดลอกโฟลเดอร์ไปไว้ที่ `dist/item-images` เอง
 
 ## ผลตรวจ GaC-srtool

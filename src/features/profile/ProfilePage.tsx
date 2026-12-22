@@ -184,9 +184,6 @@ function Import({ uid }: { uid: string }) {
     } catch {
       setUnreadable('JSON');
       return;
-    } finally {
-      // ให้เลือกไฟล์เดิมซ้ำได้หลังแก้ไข
-      input.value = '';
     }
     const parsed = profileSchema.safeParse(json);
     if (parsed.success) compare.mutate(parsed.data);
@@ -199,7 +196,8 @@ function Import({ uid }: { uid: string }) {
       <p className={styles.help}>{t('importHelp')}</p>
       <label className={styles.file}>
         <span>{t('importFile')}</span>
-        <input type="file" accept="application/json,.json" disabled={compare.isPending || apply.isPending} onChange={(event) => void open(event.target)} />
+        {/* ล้างค่าตอนกด เพื่อให้เลือกไฟล์เดิมซ้ำได้หลังแก้ไข */}
+        <input type="file" accept="application/json,.json" disabled={compare.isPending || apply.isPending} onClick={(event) => { event.currentTarget.value = ''; }} onChange={(event) => void open(event.target)} />
       </label>
       {unreadable && <p role="alert" className="error">{t('importUnreadable', { path: unreadable })}</p>}
       {notice && <p role="alert" className="error">{notice}</p>}

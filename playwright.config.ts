@@ -11,6 +11,6 @@ export default defineConfig({
   webServer: {
     command: 'npm run dev -- --port 5181 --strictPort',
     url: 'http://127.0.0.1:5181',
-    env: { VITE_USE_MOCK: 'true' },
+    env: { VITE_USE_MOCK: 'true', ITEM_IMAGE_DIR: '' },
   },
 });
