@@ -33,6 +33,11 @@ schema จริงอยู่ที่ `src/api/schemas.ts` ตัวอย่
 
 ข้อมูลที่ใช้สร้างได้จากไฟล์เกม 1.0.67.8: `c_itemuitable` (ชื่อ, ไอคอน), `p_itemtable` (`HoldLimit`), `c_characterclienttable`
 
+สองเรื่องที่ PS ต้องตัดสิน:
+
+- **ชื่อหมวด (`type`)**: ตอนนี้มีแค่ `material` ที่ยืนยันแล้ว ไอเทมอื่น PS ตอบ `UNKNOWN` ใน `p_itemtable` มี `ShowType` 44 ค่าแต่ยังไม่รู้ความหมาย กำหนดแล้วแจ้งรายชื่อ `type` ทั้งหมดให้ฝั่งเว็บ
+- **ไอเทมที่เสกได้**: `GrantService.SupportedItems` มีชิ้นเดียวคือ `11201002` เมื่อเปิด catalog ให้ขยายส่วนนี้ด้วย และตั้ง `enabled: false` ให้ชิ้นที่ยังเสกไม่ได้
+
 ## ตัวละคร
 
 `GET /players/{uid}/characters` (สัญญาเดิมไม่มี route นี้ แต่หน้าแก้ไขต้องรู้ค่าปัจจุบัน)
