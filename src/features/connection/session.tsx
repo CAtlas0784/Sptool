@@ -25,7 +25,7 @@ type SessionValue = Access & {
 const SessionContext = createContext<SessionValue | null>(null);
 
 /** เว็บที่ deploy เป็น https ส่วน PS อยู่ในเครื่องของคนที่เปิดเว็บ */
-const hosted = () => window.location.protocol === 'https:';
+export const hosted = () => window.location.protocol === 'https:';
 export const savedUrl = () => localStorage.getItem(URL_KEY) ?? (hosted() ? 'http://127.0.0.1:31004' : window.location.origin);
 
 function restoreAccess(): Access {

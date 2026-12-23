@@ -10,6 +10,8 @@ import {
   grantResultSchema,
   inventorySchema,
   okSchema,
+  pairingSchema,
+  pairingStartSchema,
   playerSchema,
   profileSchema,
   rosterSchema,
@@ -93,6 +95,12 @@ const send = (method: 'POST' | 'PATCH' | 'PUT', body: unknown, headers: Record<s
 const player = (uid: string) => `/players/${encodeURIComponent(uid)}`;
 
 export const api = {
+  startPairing: (baseUrl: string, signal: AbortSignal) =>
+    request({ baseUrl, token: null }, '/pair', pairingStartSchema, { method: 'POST', signal }),
+
+  pairing: (baseUrl: string, id: string, signal: AbortSignal) =>
+    request({ baseUrl, token: null }, `/pair/${encodeURIComponent(id)}`, pairingSchema, { signal }),
+
   status: (session: Session, signal?: AbortSignal) =>
     request(session, '/status', statusSchema, { signal: signal ?? null }),
 
