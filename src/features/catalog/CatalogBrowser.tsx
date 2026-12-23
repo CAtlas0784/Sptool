@@ -41,7 +41,8 @@ export function CatalogBrowser({ types, localTypes, renderItem, whenMissing }: P
     queryFn: ({ signal }) => api.catalogTypes(session, signal),
   });
   const missing = !needsToken && index.error instanceof ApiError && index.error.code === 'NOT_FOUND';
-  const local = missing && localItems.length > 0;
+  // ดูรายการได้เสมอ ต่อ PS เมื่อไรจึงใช้รายการของ PS
+  const local = (missing || needsToken || index.isError) && localItems.length > 0;
   const counts = new Map(local ? [] : index.data?.types.map((entry) => [entry.type, entry.count]));
   const categories = [...counts.keys()].filter((value) => value !== 'character' && value !== 'monster');
   if (categories.length) counts.set(ALL_ITEMS, categories.reduce((sum, value) => sum + (counts.get(value) ?? 0), 0));
@@ -61,7 +62,7 @@ export function CatalogBrowser({ types, localTypes, renderItem, whenMissing }: P
     ? { items: found.slice((page - 1) * LOCAL_PAGE_SIZE, page * LOCAL_PAGE_SIZE), pageSize: LOCAL_PAGE_SIZE, total: found.length }
     : catalog.data;
   const current = index.data ? catalog : index;
-  const failed = !needsToken && !missing && current.isError ? current : null;
+  const failed = !local && !needsToken && !missing && current.isError ? current : null;
   const pages = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1;
   return (
     <>
@@ -83,7 +84,7 @@ export function CatalogBrowser({ types, localTypes, renderItem, whenMissing }: P
           </select>
         )}
       </div>
-      {needsToken && <NeedsToken />}
+      {needsToken && !local && <NeedsToken />}
       {(index.isLoading || catalog.isLoading) && <p role="status" className="notice">{t('loading')}</p>}
       {failed && (
         <div role="alert" className="notice">
@@ -91,7 +92,7 @@ export function CatalogBrowser({ types, localTypes, renderItem, whenMissing }: P
           <button type="button" onClick={() => failed.refetch()}>{t('retry')}</button>
         </div>
       )}
-      {data && !needsToken && !failed && (
+      {data && (local || !needsToken) && !failed && (
         <>
           <p className={styles.count}>
             <span role="status">{t('resultCount', { count: data.total.toLocaleString() })}</span>

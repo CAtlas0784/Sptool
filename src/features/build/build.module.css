@@ -93,17 +93,15 @@
 
 .footer { position: sticky; bottom: 0; z-index: 1; margin: auto 0 -2rem; padding: 1.25rem 0 2rem; background: linear-gradient(transparent, var(--lo) 1.25rem); }
 .result { font-weight: 600; }
-.result > :not(:empty) { margin-bottom: 0.625rem; }
+.result:not(:empty) { margin-bottom: 0.625rem; }
 .result :global(.error), .growth :global(.error) { color: #ffd3c9; }
-.missing { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 1rem; font-weight: 400; }
 
 .actions { display: flex; flex-wrap: wrap; align-items: stretch; gap: 0.75rem; }
-.actions button { min-height: 3.75rem; padding: 0 1.375rem; border: 2px solid #f7f0ea; font-weight: 600; }
-.actions .save { display: flex; flex-direction: column; justify-content: center; margin-left: auto; min-width: 14rem; padding: 0.625rem 2rem; background: #f7f0ea; color: var(--lo); line-height: 1.35; opacity: 1; }
+.actions :is(button, a) { min-height: 3.75rem; padding: 0 1.375rem; border: 2px solid #f7f0ea; font-weight: 600; }
+.actions .save { display: flex; text-align: center; text-decoration: none; flex-direction: column; justify-content: center; margin-left: auto; min-width: 14rem; padding: 0.625rem 2rem; background: #f7f0ea; color: var(--lo); line-height: 1.35; opacity: 1; }
 .actions .save strong { font-size: 1.375rem; font-weight: 600; }
 .actions .save span { font-size: 0.9375rem; font-weight: 400; }
-.actions .save:hover:not(:disabled) { background: #fff; }
-.actions .save:disabled { border-color: rgb(247 240 234 / 0.5); background: transparent; color: #f7f0ea; }
+.actions .save:hover { background: #fff; }
 
 .motives { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: 1rem; margin-top: 1rem; }
 .choice { display: flex; flex-direction: column; width: 100%; height: 100%; padding: 0.5rem 0.5rem 0.75rem; border: 0; background: var(--cell); line-height: 1.35; text-align: center; }
@@ -139,6 +137,6 @@
   .slots { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .slots > button { background: color-mix(in oklab, var(--c), black 45%); }
   .footer { z-index: 3; margin: 0 -1rem -1rem; padding: 0.75rem 1rem; background: var(--lo); }
-  .actions button { flex: 1 1 auto; min-height: 44px; padding: 0 0.625rem; border-width: 1px; font-size: 1rem; }
+  .actions :is(button, a) { flex: 1 1 auto; min-height: 44px; padding: 0 0.625rem; border-width: 1px; font-size: 1rem; }
   .actions .save { flex-basis: 100%; margin: 0; }
 }

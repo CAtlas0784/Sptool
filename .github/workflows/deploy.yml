@@ -20,8 +20,6 @@ concurrency:
 
 env:
   IMAGE_REPO: Argent-evidence/evidence
-  # เว็บที่ deploy คุยกับ PS ในเครื่องของคนที่เปิดเว็บ ห้ามใส่ token
-  VITE_PS_URL: http://127.0.0.1:31004
 
 jobs:
   check:
@@ -85,11 +83,11 @@ jobs:
       - uses: actions/deploy-pages@v5
         id: deployment
 
+  # ใช้เมื่อไม่ได้ต่อ repo นี้กับ Vercel โดยตรง ถ้าต่อไว้แล้ว Vercel จะ build เองทุก push ไม่ต้องตั้ง secret
   vercel:
     needs: check
     runs-on: ubuntu-latest
     env:
-      IMAGES_DEPLOY_KEY: ${{ secrets.IMAGES_DEPLOY_KEY }}
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
       VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
       VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
@@ -104,18 +102,6 @@ jobs:
         with:
           node-version: 24
           cache: npm
-      - name: Get the game images
-        if: env.VERCEL_TOKEN != '' && env.IMAGES_DEPLOY_KEY != ''
-        uses: actions/checkout@v7
-        with:
-          repository: ${{ env.IMAGE_REPO }}
-          ssh-key: ${{ secrets.IMAGES_DEPLOY_KEY }}
-          persist-credentials: false
-          path: .images
-          sparse-checkout: |
-            /*
-            !/ui/
-          sparse-checkout-cone-mode: false
       - name: Build and deploy
         if: env.VERCEL_TOKEN != ''
         run: |

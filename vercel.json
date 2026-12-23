@@ -1,8 +1,10 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "vite",
-  "buildCommand": "npm run build",
+  "buildCommand": "ITEM_IMAGE_DIR=remote npm run build",
   "outputDirectory": "dist",
-  "rewrites": [{ "source": "/((?!assets/|item-images/).*)", "destination": "/index.html" }],
-  "git": { "deploymentEnabled": false }
+  "rewrites": [
+    { "source": "/item-images/:path*", "destination": "https://catlas0784.github.io/Sptool/item-images/:path*" },
+    { "source": "/((?!assets/).*)", "destination": "/index.html" }
+  ]
 }

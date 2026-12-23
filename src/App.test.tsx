@@ -34,8 +34,8 @@ test('เปิดเว็บโดยไม่มี token: เข้าหน
   open(null);
   expect(await screen.findByText('ใส่ token ของ PS เพื่อโหลดข้อมูลและเสกของ')).toBeInTheDocument();
   expect(screen.getByRole('searchbox')).toBeInTheDocument();
-  await userEvent.click(screen.getByRole('link', { name: 'ของในตัว' }));
-  expect(await screen.findByRole('heading', { name: 'ของในตัว' })).toBeInTheDocument();
+  // หน้าที่อ่านจาก PS ไม่อยู่ในเมนูจนกว่าจะต่อได้
+  expect(screen.queryByRole('link', { name: 'ของในตัว' })).not.toBeInTheDocument();
 });
 
 test('PS ไม่ขอ token จากเว็บ (proxy แนบให้): ใช้ได้โดยไม่ต้องกรอก', async () => {
@@ -64,6 +64,8 @@ test('เชื่อมต่อ: token ผิดแจ้ง error แล้�
   expect(await screen.findByRole('alert')).toHaveTextContent('Token ไม่ถูกต้อง');
   await userEvent.clear(token);
   await userEvent.type(token, `${MOCK_TOKEN}{Enter}`);
+  expect(await screen.findByRole('heading', { name: 'Sync' })).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('link', { name: 'เสกของ' }));
   expect(await screen.findByText('37 รายการ')).toBeInTheDocument();
   expect(JSON.stringify(localStorage)).not.toContain(MOCK_TOKEN);
 });
@@ -130,8 +132,9 @@ test('ซ่อนเมนูที่ PS ไม่รองรับ', async (
     ),
   );
   open();
-  await waitFor(() => expect(screen.queryByRole('link', { name: 'ของในตัว' })).not.toBeInTheDocument());
-  expect(screen.getByRole('link', { name: 'เสกของ' })).toBeInTheDocument();
+  expect(await screen.findByRole('link', { name: '● เชื่อมต่อแล้ว' })).toBeInTheDocument();
+  expect(screen.getAllByRole('link', { name: 'เสกของ' })).not.toHaveLength(0);
+  expect(screen.queryByRole('link', { name: 'ของในตัว' })).not.toBeInTheDocument();
 });
 
 test.each(['0', '-1', '1.5', '10000', ''])('จำนวน "%s" กดเสกไม่ได้', async (amount) => {
@@ -214,6 +217,8 @@ test('401 ตอนลองใหม่ ยังล็อกคำสั่ง
   await userEvent.click(retry);
   await userEvent.click((await screen.findAllByRole('link', { name: 'เชื่อมต่อ PS' }))[0] as HTMLElement);
   await userEvent.type(await screen.findByLabelText('Token'), `${MOCK_TOKEN}{Enter}`);
+  await screen.findByRole('heading', { name: 'Sync' });
+  await userEvent.click(screen.getByRole('link', { name: 'เสกของ' }));
   await userEvent.click(await screen.findByRole('button', { name: 'ลองใหม่ด้วยคำสั่งเดิม' }));
   expect(await screen.findByText('0 → 1')).toBeInTheDocument();
 });

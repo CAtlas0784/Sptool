@@ -1,6 +1,6 @@
 import { http, HttpResponse } from 'msw/http';
 import type { GrantItem } from '../api/schemas';
-import type { LocalGear } from '../features/characters/loadout';
+import type { Gear } from '../workspace/game';
 import { createProfileHandlers } from './profileHandlers';
 import { DROP_ONCE_ID, MOCK_TOKEN, mockCatalog, mockPlayers, REJECTED_ID } from './data';
 
@@ -10,7 +10,7 @@ const PAGE_SIZE = 24;
 export type Entry = { type: string; id: number; amount: number; uniqueId?: string };
 
 /** สร้าง state ใหม่ทุกครั้งที่เรียก test แต่ละข้อจึงไม่ปนกัน */
-export function createHandlers({ hasCatalog = true, gear }: { hasCatalog?: boolean; gear?: LocalGear | undefined } = {}) {
+export function createHandlers({ hasCatalog = true, gear }: { hasCatalog?: boolean; gear?: Gear | undefined } = {}) {
   const inventories = new Map<string, Entry[]>([['10001', [{ type: 'currency', id: 900001, amount: 500 }]]]);
   const answered = new Map<string, object>();
   // ไอเทมจริงมีเฉพาะตอนโหลด catalog ในเครื่องแล้ว
@@ -35,7 +35,7 @@ export function createHandlers({ hasCatalog = true, gear }: { hasCatalog?: boole
 
     http.get(`${BASE}/status`, ({ request }) =>
       denied(request) ??
-      HttpResponse.json(ok({ apiVersion: 'MOCK-1', gameVersion: 'MOCK', features: ['players', 'inventory', 'grants', 'characters', 'profile', 'unlock', 'inventory-edit', 'characters-max', 'gear', 'teams', 'account', 'commands'] })),
+      HttpResponse.json(ok({ apiVersion: 'MOCK-1', gameVersion: 'MOCK', features: [...(hasCatalog ? ['catalog'] : []), 'players', 'inventory', 'grants', 'characters', 'profile', 'unlock', 'inventory-edit', 'characters-max', 'gear', 'teams', 'account', 'commands'] })),
     ),
 
     http.get(`${BASE}/players`, ({ request }) =>

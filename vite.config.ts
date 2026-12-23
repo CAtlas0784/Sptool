@@ -55,12 +55,14 @@ const itemImages = (directory: string): Plugin => ({
 export default defineConfig(({ mode, command }) => {
   const { PS_PROXY_TARGET: target, PS_TOKEN_FILE: tokenFile, ...env } = loadEnv(mode, process.cwd(), ['PS_', 'ITEM_', 'BASE_']);
   const imageDir = env.ITEM_IMAGE_DIR ?? (existsSync('.images') ? '.images' : '');
+  // remote: เซิร์ฟเวอร์ที่โฮสต์เว็บส่งต่อ /item-images ไปที่อื่นเอง ดู vercel.json
+  const folder = imageDir === 'remote' ? '' : imageDir;
   const proxy = target && URL.canParse(target) ? { '/sptool': withToken(target, tokenFile) } : undefined;
 
   return {
     // GitHub Pages อยู่ใต้ /ชื่อ-repo/
     base: `${env.BASE_PATH ?? ''}/`,
-    plugins: [react(), ...(imageDir ? [itemImages(imageDir)] : [])],
+    plugins: [react(), ...(folder ? [itemImages(folder)] : [])],
     // test ใช้ข้อมูล MOCK เท่านั้น ผลจึงไม่ขึ้นกับไฟล์ในเครื่อง
     define: { __ITEM_IMAGES__: JSON.stringify(Boolean(imageDir) && !process.env.VITEST) },
     // public/ มีแค่ service worker ของ mock จึงไม่ต้องติดไปกับ build

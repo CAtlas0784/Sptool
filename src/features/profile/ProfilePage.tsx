@@ -5,9 +5,10 @@ import { ApiError } from '../../api/errors';
 import { profileSchema, type ImportMode, type Profile } from '../../api/schemas';
 import { errorText, typeName, useI18n, type Translate } from '../../i18n/i18n';
 import { NeedsToken } from '../connection/NeedsToken';
-import { useSession, useStatus } from '../connection/session';
+import { useSession } from '../connection/session';
 import { grantOutcome } from '../grants/outcome';
 import { useGrants } from '../grants/GrantProvider';
+import { download } from './download';
 import { diffProfiles, type Entry, type ProfileDiff } from './diff';
 import styles from './profile.module.css';
 
@@ -17,15 +18,6 @@ type Comparison = {
   diff: ProfileDiff;
   problems: { path: string; message: string }[];
 };
-
-function download(name: string, content: string) {
-  const url = URL.createObjectURL(new Blob([content], { type: 'application/json' }));
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = name;
-  link.click();
-  URL.revokeObjectURL(url);
-}
 
 function entryName(entry: Entry, t: Translate) {
   if (entry.kind === 'team') return t('team', { id: entry.id });
@@ -243,26 +235,10 @@ function Import({ uid }: { uid: string }) {
   );
 }
 
-function Unlock({ uid }: { uid: string }) {
-  const { t } = useI18n();
-  const { session } = useSession();
-  const command = useMutation({ mutationFn: () => api.unlock(session, uid) });
-  return (
-    <section>
-      <h2>{t('unlockTitle')}</h2>
-      <p className={styles.help}>{t('unlockHelp')}</p>
-      <button type="button" disabled={command.isPending} onClick={() => command.mutate()}>{t('unlockButton', { uid })}</button>
-      {command.isError && <p role="alert" className="error">{errorText(command.error, t)}</p>}
-      <p role="status">{command.data && `✓ ${t(`delivery_${command.data.delivery}`)}`}</p>
-    </section>
-  );
-}
-
 export function ProfilePage() {
   const { t } = useI18n();
   const { uid } = useGrants();
   const { needsToken } = useSession();
-  const canUnlock = useStatus().data?.features.includes('unlock');
   return (
     <main className="page">
       <h1>{t('navProfile')}</h1>
@@ -270,7 +246,6 @@ export function ProfilePage() {
         <div key={uid} className={styles.sections}>
           <Export uid={uid} />
           <Import uid={uid} />
-          {canUnlock && <Unlock uid={uid} />}
         </div>
       )}
     </main>

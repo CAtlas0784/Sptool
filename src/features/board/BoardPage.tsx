@@ -1,15 +1,14 @@
-import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
+import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import type { Character, Roster, Teams } from '../../api/schemas';
 import { Art } from '../../components/Art';
+import { elementColor } from '../../components/elementColor';
 import { images } from '../../components/images';
 import { ItemImage } from '../../components/ItemImage';
 import { itemName, useI18n } from '../../i18n/i18n';
+import { SLOTS } from '../../workspace/game';
+import { useWorkspace } from '../../workspace/WorkspaceProvider';
+import { buildOf } from '../../workspace/workspace';
 import { useFavorites } from '../characters/favorites';
-import { elementColor, loadoutOf, useCharacterMeta } from '../characters/loadout';
-import { useStatus } from '../connection/session';
-import { useRoster, useTeams } from '../players/command';
-import { PlayerPage, QueryView } from '../players/PlayerPage';
 import styles from './board.module.css';
 import type { BoardCard } from './cardTexture';
 import type { BoardScene } from './scene';
@@ -17,19 +16,18 @@ import type { BoardScene } from './scene';
 const query = (text: string) => typeof window.matchMedia === 'function' && window.matchMedia(text).matches;
 const can3D = () => typeof WebGL2RenderingContext !== 'undefined' && query('(min-width: 901px)');
 
-function Photo({ character, roster, color, name }: { character: Character; roster: Roster; color: string; name: string }) {
-  const { motive, slots, loose } = loadoutOf(character, roster);
+type Member = { id: number; name: string; level: number; color: string; /** Motive แล้วตามด้วยห้าช่อง */ gear: (number | null)[] };
+
+function Photo({ member }: { member: Member }) {
   return (
     <span className={styles.photo}>
-      <span className={styles.portrait} style={{ backgroundColor: color }}>
-        <Art sources={[images.bust(character.id), images.head(character.id)]} />
+      <span className={styles.portrait} style={{ backgroundColor: member.color }}>
+        <Art sources={[images.bust(member.id), images.head(member.id)]} />
       </span>
-      <span className={styles.caption}><span>{name}</span><span>{character.level}</span></span>
+      <span className={styles.caption}><span>{member.name}</span><span>{member.level}</span></span>
       <span className={styles.gear}>
-        {[motive, ...slots, ...loose].map((piece, index) => (
-          <span key={index} data-empty={piece === null}>
-            {piece && <ItemImage type={index === 0 ? 'motive' : 'equipment'} id={piece.id} />}
-          </span>
+        {member.gear.map((id, index) => (
+          <span key={index} data-empty={id === null}>{id !== null && <ItemImage type="equipment" id={id} />}</span>
         ))}
       </span>
     </span>
@@ -37,32 +35,21 @@ function Photo({ character, roster, color, name }: { character: Character; roste
 }
 
 /** ลิงก์จริงหนึ่งอันต่อหนึ่งรูป บนจอกว้างวางทับฉาก 3 มิติ บนจอแคบหรือเครื่องที่เปิด 3 มิติไม่ได้ใช้เป็นหน้าตาเอง */
-function Pinboard({ members, roster }: { members: Character[]; roster: Roster }) {
-  const { t, lang } = useI18n();
+function Pinboard({ members }: { members: Member[] }) {
+  const { t } = useI18n();
   const navigate = useNavigate();
-  const meta = useCharacterMeta();
   const host = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLUListElement>(null);
   const scene = useRef<BoardScene | null>(null);
   const [ready, setReady] = useState(false);
-
-  const cards = useMemo<BoardCard[]>(
-    () =>
-      members.map((character) => {
-        const { motive, slots, loose } = loadoutOf(character, roster);
-        return {
-          id: character.id,
-          name: itemName(character, lang),
-          level: character.level,
-          color: elementColor(character.element ?? meta[character.id]?.element),
-          art: __ITEM_IMAGES__ ? [images.bust(character.id), images.head(character.id)] : [],
-          gear: [motive, ...slots, ...loose].map((piece) => piece && images.item(piece.id)),
-        };
-      }),
-    [members, roster, meta, lang],
+  // เทียบด้วยเนื้อหา วาดซ้ำด้วยข้อมูลเดิมจะไม่สร้างฉากใหม่
+  const content = JSON.stringify(
+    members.map((member): BoardCard => ({
+      ...member,
+      art: __ITEM_IMAGES__ ? [images.bust(member.id), images.head(member.id)] : [],
+      gear: member.gear.map((id) => (id === null ? null : images.item(id))),
+    })),
   );
-  // เทียบด้วยเนื้อหา การโหลดซ้ำที่ได้ข้อมูลเดิมจะไม่สร้างฉากใหม่
-  const content = JSON.stringify(cards);
 
   useEffect(() => {
     const element = host.current;
@@ -106,18 +93,18 @@ function Pinboard({ members, roster }: { members: Character[]; roster: Roster })
     <div className={styles.board} data-3d={ready}>
       <div ref={host} className={styles.scene} aria-hidden="true" />
       <ul ref={list} className={styles.photos}>
-        {members.map((character, index) => (
-          <li key={character.id}>
+        {members.map((member, index) => (
+          <li key={member.id}>
             <Link
-              to={`/characters/${character.id}`}
-              aria-label={`${itemName(character, lang)} ${t('level')} ${character.level}`}
-              onClick={(event) => open(event, index, character.id)}
+              to={`/characters/${member.id}`}
+              aria-label={`${member.name} ${t('level')} ${member.level}`}
+              onClick={(event) => open(event, index, member.id)}
               onPointerEnter={() => scene.current?.hover(index)}
               onPointerLeave={() => scene.current?.hover(null)}
               onFocus={() => scene.current?.hover(index)}
               onBlur={() => scene.current?.hover(null)}
             >
-              <Photo character={character} roster={roster} color={cards[index]?.color ?? '#5b4a4d'} name={itemName(character, lang)} />
+              <Photo member={member} />
             </Link>
           </li>
         ))}
@@ -126,66 +113,59 @@ function Pinboard({ members, roster }: { members: Character[]; roster: Roster })
   );
 }
 
-function Board({ roster, teams }: { roster: Roster; teams: Teams | null }) {
+export function BoardPage() {
   const { t, lang } = useI18n();
+  const { game, workspace } = useWorkspace();
   const { favorites } = useFavorites();
-  const [chosen, setChosen] = useState<number | null>(null);
+  const [chosen, setChosen] = useState(workspace.activeTeamId);
   // ทีมว่างไม่มีอะไรให้ดูบนกระดาน จัดคนเข้าได้ที่หน้าจัดทีม
-  const filled = teams?.teams.filter(({ characterIds, id }) => characterIds.length > 0 || id === teams.activeTeamId) ?? [];
-  const team = teams?.teams.find(({ id }) => id === (chosen ?? teams.activeTeamId)) ?? teams?.teams[0];
-  // PS ที่ยังไม่มีทีม แสดงสี่ตัวแรกแทน
-  const ids = team?.characterIds ?? roster.characters.slice(0, 4).map(({ id }) => id);
-  const key = ids.join();
-  const members = useMemo(
-    () => key.split(',').flatMap((id) => roster.characters.find((character) => String(character.id) === id) ?? []),
-    [key, roster],
-  );
-  const others = roster.characters
-    .filter(({ id }) => !ids.includes(id))
-    .sort((a, b) => Number(favorites.includes(b.id)) - Number(favorites.includes(a.id)));
+  const filled = workspace.teams.filter(({ characterIds, id }) => characterIds.length > 0 || id === workspace.activeTeamId);
+  const team = filled.find(({ id }) => id === chosen) ?? filled[0];
+  const members = (team?.characterIds ?? []).map((id): Member => {
+    const build = buildOf(workspace, id);
+    return {
+      id,
+      name: itemName(game.named(id, 'character'), lang),
+      level: build.level,
+      color: elementColor(game.metas[id]?.element),
+      gear: [build.motive?.id ?? null, ...SLOTS.map((slot) => build.equipment.find((piece) => game.gear.items[piece.id]?.slot === slot)?.id ?? null)],
+    };
+  });
+  const others = game.characterIds
+    .filter((id) => !team?.characterIds.includes(id))
+    .sort((a, b) => Number(favorites.includes(b)) - Number(favorites.includes(a)));
 
   return (
-    <>
+    <main className={styles.page}>
       <h1 className="visually-hidden">{t('navCharacters')}</h1>
-      {members.length ? <Pinboard members={members} roster={roster} /> : <p className={`notice ${styles.none}`}>{t(roster.characters.length ? 'teamEmpty' : 'charactersEmpty')}</p>}
+      {members.length ? <Pinboard members={members} /> : (
+        <p className={`notice ${styles.none}`}>{t('teamEmpty')} <Link to="/teams">{t('navTeams')}</Link></p>
+      )}
       <div className={styles.foot}>
-        {filled.length > 0 && (
-          <div className={`sheet ${styles.teams}`} role="group" aria-label={t('navTeams')}>
-            {filled.map(({ id }) => (
-              <button key={id} type="button" aria-pressed={id === team?.id} onClick={() => setChosen(id)} aria-label={t('team', { id })}>
-                {id === team?.id ? t('team', { id }) : id}
-              </button>
-            ))}
-          </div>
-        )}
+        <div className={`sheet ${styles.teams}`} role="group" aria-label={t('navTeams')}>
+          {filled.map(({ id }) => (
+            <button key={id} type="button" aria-pressed={id === team?.id} onClick={() => setChosen(id)} aria-label={t('team', { id })}>
+              {id === team?.id ? t('team', { id }) : id}
+            </button>
+          ))}
+        </div>
         <div className={styles.film}>
           <ul>
-            {others.map((character) => (
-              <li key={character.id}>
-                <Link to={`/characters/${character.id}`} aria-label={`${itemName(character, lang)} ${t('level')} ${character.level}`}>
-                  <Art sources={[images.head(character.id), images.bust(character.id)]} />
-                  <span>{character.level}</span>
-                </Link>
-              </li>
-            ))}
+            {others.map((id) => {
+              const { level } = buildOf(workspace, id);
+              return (
+                <li key={id}>
+                  <Link to={`/characters/${id}`} aria-label={`${itemName(game.named(id, 'character'), lang)} ${t('level')} ${level}`}>
+                    <Art sources={[images.head(id), images.bust(id)]} />
+                    <span>{level}</span>
+                  </Link>
+                </li>
+              );
+            })}
           </ul>
-          <Link to="/characters/all" className={styles.all}>{t('allCharacters', { count: roster.characters.length })}</Link>
+          <Link to="/characters/all" className={styles.all}>{t('allCharacters', { count: game.characterIds.length })}</Link>
         </div>
       </div>
-    </>
+    </main>
   );
-}
-
-function BoardLoader({ uid }: { uid: string }) {
-  const hasTeams = useStatus().data?.features.includes('teams') ?? false;
-  const teams = useTeams(uid, hasTeams);
-  const roster = useRoster(uid);
-  // รอทีมด้วย ไม่อย่างนั้นกระดานจะโผล่มาผิดคนก่อนแล้วสลับ
-  if (hasTeams && teams.isPending) return <QueryView query={teams}>{() => null}</QueryView>;
-  return <QueryView query={roster}>{(data) => <Board roster={data} teams={teams.data ?? null} />}</QueryView>;
-}
-
-export function BoardPage() {
-  const { t } = useI18n();
-  return <PlayerPage title={t('navCharacters')} bare className={styles.page}>{(uid) => <BoardLoader uid={uid} />}</PlayerPage>;
 }

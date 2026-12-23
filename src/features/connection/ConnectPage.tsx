@@ -24,7 +24,7 @@ export function ConnectPage() {
     setBusy(true);
     try {
       await connect({ baseUrl, token: token.trim() });
-      void navigate('/items');
+      void navigate('/sync');
     } catch (error) {
       setProblem(errorText(error, t));
       setBusy(false);

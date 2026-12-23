@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { useEffect } from 'react';
 import { api } from '../../api/client';
 import type { Player } from '../../api/schemas';
 import { errorText, useI18n } from '../../i18n/i18n';
@@ -32,6 +33,11 @@ export function PlayerSelect() {
   const { uid, selectPlayer, locked } = useGrants();
   const list = players.data ?? [];
   const selected = list.find((player) => player.uid === uid);
+  // มีผู้เล่นคนเดียวไม่ต้องให้เลือก
+  const only = list.length === 1 ? list[0]?.uid : undefined;
+  useEffect(() => {
+    if (only && !uid && !locked) selectPlayer(only);
+  }, [only, uid, locked, selectPlayer]);
 
   return (
     <div className={styles.picker}>

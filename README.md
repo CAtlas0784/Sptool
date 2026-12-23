@@ -9,6 +9,8 @@
 | แผน และรูปแบบกลางของ API | [docs/SPTOOL_WEB.md](docs/SPTOOL_WEB.md) |
 | ความคืบหน้า | [docs/PROGRESS.md](docs/PROGRESS.md) |
 
+ปั้นตัวละครและจัดทีมได้เลยโดยไม่ต้องต่อ PS งานเก็บอยู่ในเบราว์เซอร์ ต่อ PS เฉพาะตอนจะ Sync หรือเสกของ
+
 ## เปิดลองด้วยข้อมูลจำลอง
 
 ใช้ Node.js 22 ขึ้นไป คัดลอก `.env.example` เป็น `.env.local` แล้วรัน
@@ -51,15 +53,13 @@ npm run images
 
 ## Deploy
 
-[deploy.yml](.github/workflows/deploy.yml) ตรวจ lint และ test แล้วขึ้น GitHub Pages กับ Vercel ทุกครั้งที่ `main` เปลี่ยน
+[deploy.yml](.github/workflows/deploy.yml) ตรวจ lint และ test แล้วขึ้น GitHub Pages ทุกครั้งที่ `main` เปลี่ยน (Settings > Pages > Source ต้องเป็น **GitHub Actions**)
+Vercel ที่ต่อกับ repo นี้ build เองตาม [vercel.json](vercel.json) และยืมรูปจาก GitHub Pages ถ้าไม่ได้ต่อ repo ไว้ ให้ตั้ง `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` แล้ว workflow จะ deploy ให้
 
-| Secret ใน GitHub | ใช้ทำอะไร | ถ้าไม่ตั้ง |
-|---|---|---|
-| `IMAGES_DEPLOY_KEY` | deploy key แบบอ่านอย่างเดียวของ repo รูป **ตั้งแล้วใครเปิดเว็บก็เห็นรูปเกมได้** | เว็บใช้ไอคอนกลาง |
-| `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` | ขึ้น Vercel | ข้าม Vercel |
+รูปและชื่อจะขึ้นบนเว็บเมื่อตั้ง secret `IMAGES_DEPLOY_KEY` เป็น deploy key แบบอ่านอย่างเดียวของ repo รูป **ตั้งแล้วใครเปิดเว็บก็เห็นรูปเกมได้**
+ไม่ตั้งก็ใช้งานได้ แต่เห็นเป็น ID กับไอคอนกลาง และไม่มีรายการ Motive กับอุปกรณ์ให้เลือก
 
-GitHub Pages ต้องตั้ง Settings > Pages > Source เป็น **GitHub Actions**
-เว็บที่ deploy ต่อ PS ที่ `http://127.0.0.1:31004` ในเครื่องของคนที่เปิดเว็บ จะใช้ได้เมื่อ PS เปิด CORS ให้ที่อยู่ของเว็บนั้น
+Sync จากเว็บที่ deploy ได้เมื่อ PS เปิด CORS ให้ที่อยู่ของเว็บนั้น ตอนนี้ PS ยังไม่เปิด ให้ Sync จาก `npm run dev`
 
 ## ตรวจงาน
 

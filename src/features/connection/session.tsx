@@ -24,16 +24,19 @@ type SessionValue = Access & {
 
 const SessionContext = createContext<SessionValue | null>(null);
 
-/** เว็บที่ deploy แยกจาก PS ตั้ง VITE_PS_URL ไว้ตอน build ไม่อย่างนั้นถือว่า PS อยู่ที่เดียวกับเว็บ */
-export const savedUrl = () => localStorage.getItem(URL_KEY) ?? (import.meta.env.VITE_PS_URL || window.location.origin);
+/** เว็บที่ deploy เป็น https ส่วน PS อยู่ในเครื่องของคนที่เปิดเว็บ */
+const hosted = () => window.location.protocol === 'https:';
+export const savedUrl = () => localStorage.getItem(URL_KEY) ?? (hosted() ? 'http://127.0.0.1:31004' : window.location.origin);
 
 function restoreAccess(): Access {
+  const token = sessionStorage.getItem(TOKEN_KEY) ?? mockToken;
   return {
     session: {
       baseUrl: normalizeBaseUrl(savedUrl()) ?? window.location.origin,
-      token: sessionStorage.getItem(TOKEN_KEY) ?? mockToken,
+      token,
     },
-    needsToken: false,
+    // ไม่ยิงหาเครื่องของคนที่แค่เข้ามาดู จนกว่าจะกดเชื่อมต่อเอง
+    needsToken: hosted() && token === null,
     expired: false,
   };
 }

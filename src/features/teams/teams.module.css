@@ -1,5 +1,5 @@
-.main { display: flex; flex-direction: column; }
-.main > :global(.notice) { padding: 2rem 2.5rem; }
+
+
 .page, .team { flex: 1; display: flex; flex-direction: column; }
 .page { --wall: #a9a39c; position: relative; min-height: 44rem; }
 .tabs { position: absolute; top: 1.25rem; left: 2.5rem; z-index: 2; display: flex; flex-wrap: wrap; gap: 0.5rem; }

@@ -67,61 +67,38 @@ test('เสกได้ด้วยคีย์บอร์ดอย่าง�
   await expect(page.getByText('0 → 1').filter({ visible: true })).toBeVisible();
 });
 
-test('หน้าตัวละครและโปรไฟล์ใช้ได้ทุกความกว้าง', async ({ page }, info) => {
+test('ปั้นตัวละครโดยไม่ต่อ PS แล้ว Sync ใช้ได้ทุกความกว้าง', async ({ page }, info) => {
   await openSite(page);
   await page.getByRole('link', { name: 'ตัวละคร', exact: true }).click();
-  await expect(page.getByRole('link', { name: 'MOCK ตัวละคร 1 เลเวล 1' })).toBeVisible();
+  const photo = page.getByRole('link', { name: 'ID 1001 เลเวล 1' });
+  await expect(photo).toBeVisible();
   await page.waitForTimeout(1500);
   await noSidewaysScroll(page);
   await page.screenshot({ path: info.outputPath('board.png') });
-  await page.getByRole('link', { name: 'MOCK ตัวละคร 1 เลเวล 1' }).click();
-  await expect(page.getByRole('heading', { name: 'MOCK ตัวละคร 1' })).toBeVisible();
-  await noSidewaysScroll(page);
-  await page.screenshot({ path: info.outputPath('characters.png'), fullPage: true });
+  await photo.click();
   await page.getByRole('textbox', { name: 'เลเวล', exact: true }).fill('60');
-  await page.getByRole('button', { name: /^บันทึก MOCK/ }).click();
-  await expect(page.getByText('✓ บันทึกแล้วและส่งเข้าเกมแล้ว')).toBeVisible();
-
-  await page.getByRole('link', { name: 'เครื่องมือ' }).click();
-  await page.getByRole('link', { name: 'โปรไฟล์' }).click();
-  const download = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'ดาวน์โหลดไฟล์' }).click();
-  const file = await (await download).path();
-
-  // แก้ข้อมูลหลังสำรอง แล้วนำไฟล์เดิมกลับเข้าไป ต้องได้ข้อมูลเดิม
-  await page.getByRole('link', { name: 'เสกของ' }).first().click();
-  await page.getByRole('combobox', { name: 'หมวด' }).selectOption('currency');
-  await page.getByRole('button', { name: /ID 900001$/ }).click();
-  await openCart(page);
-  await page.getByRole('button', { name: 'เสก 1 รายการ' }).click();
-  await expect(page.getByText('500 → 501').filter({ visible: true })).toBeVisible();
-  const close = page.getByRole('button', { name: 'ปิดตะกร้า' });
-  if (await close.isVisible()) await close.click();
-
-  await page.getByRole('link', { name: 'เครื่องมือ' }).click();
-  await page.getByRole('link', { name: 'โปรไฟล์' }).click();
-  await page.getByLabel('ไฟล์ JSON').setInputFiles(file);
-  await expect(page.getByText('501 → 500')).toBeVisible();
   await noSidewaysScroll(page);
-  await page.screenshot({ path: info.outputPath('profile.png'), fullPage: true });
-  await page.getByRole('button', { name: 'นำเข้าให้ 10001' }).click();
-  await expect(page.getByText('✓ บันทึกแล้วและส่งเข้าเกมแล้ว')).toBeVisible();
+  await page.screenshot({ path: info.outputPath('build.png'), fullPage: true });
+  await page.reload();
+  await expect(page.getByRole('textbox', { name: 'เลเวล', exact: true })).toHaveValue('60');
+
+  await page.getByRole('link', { name: /^Sync ไป PS/ }).click();
+  await page.getByRole('combobox', { name: 'ผู้เล่น' }).selectOption('10001');
+  await expect(page.getByText(/ยังไม่รู้จัก จึงไม่ส่ง: ID 1001/)).toBeVisible();
+  page.once('dialog', (dialog) => dialog.accept());
+  await page.getByRole('button', { name: 'ดึงจาก 10001' }).click();
+  await expect(page.getByText('ดึงข้อมูลจาก PS มาแล้ว')).toBeVisible();
+  await noSidewaysScroll(page);
+  await page.screenshot({ path: info.outputPath('sync.png'), fullPage: true });
 });
 
-test('หน้าเครื่องมือที่เหลือไม่ล้นจอ', async ({ page }, info) => {
+test('ทุกหน้าไม่ล้นจอ', async ({ page }, info) => {
   await openSite(page);
-  for (const [menu, link, ready] of [
-    ['เครื่องมือ', 'อุปกรณ์', /#MOCK-M1$/],
-    ['จัดทีม', null, /^บันทึกให้/],
-    ['บัญชี', null, /^บันทึก/],
-    ['เครื่องมือ', 'คำสั่ง', /^worldlevel/],
-    ['เสกของ', 'ของในตัว', null],
-  ] as const) {
-    await page.getByRole('link', { name: menu, exact: true }).first().click();
-    if (link) await page.getByRole('link', { name: link, exact: true }).click();
-    if (ready) await expect(page.getByRole('button', { name: ready })).toBeVisible();
-    else await expect(page.getByRole('table')).toBeVisible();
+  for (const path of ['characters/all', 'teams', 'inventory', 'account', 'profile', 'console', 'backup', 'connect']) {
+    await page.goto(`/${path}`);
+    await expect(page.locator('main').first()).toBeVisible();
+    await page.waitForTimeout(300);
     await noSidewaysScroll(page);
-    await page.screenshot({ path: info.outputPath(`${new URL(page.url()).pathname.slice(1)}.png`), fullPage: true });
+    await page.screenshot({ path: info.outputPath(`${path.replace('/', '-')}.png`), fullPage: true });
   }
 });

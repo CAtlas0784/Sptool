@@ -1,6 +1,6 @@
 import { http, HttpResponse } from 'msw/http';
 import type { AccountPatch, CharacterPatch, GearPatch, GrantItem, ImportMode, Profile, TeamPatch } from '../api/schemas';
-import type { LocalGear } from '../features/characters/loadout';
+import type { Gear as GameGear } from '../workspace/game';
 import { mockCatalog, type mockPlayers } from './data';
 import type { Entry } from './handlers';
 
@@ -23,7 +23,7 @@ type Context = {
   revisions: Map<string, number>;
   touch: (uid: string) => void;
   /** มีเฉพาะตอนใช้ไฟล์เกมในเครื่อง */
-  gear: LocalGear | undefined;
+  gear: GameGear | undefined;
 };
 
 type Gear = { uniqueId: string; id: number };

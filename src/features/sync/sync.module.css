@@ -1,0 +1,12 @@
+.player { max-width: 26rem; }
+.sync { display: flex; flex-direction: column; gap: 1rem; max-width: 44rem; padding: 1.75rem; }
+.sync > :global(a.button) { align-self: flex-start; }
+.changes { max-height: 24rem; overflow-y: auto; }
+.changes li { display: flex; justify-content: space-between; gap: 1rem; padding: 0.625rem 0; border-top: 1px solid var(--line); font-weight: 600; font-variant-numeric: tabular-nums; }
+.changes li > :last-child:not(:first-child) { flex: none; font-weight: 400; }
+.help { color: var(--muted); }
+.notice { white-space: pre-line; overflow-wrap: anywhere; font-weight: 600; }
+.sync [role='status']:empty { display: none; }
+.actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+.actions button { min-height: 56px; }
+.unlock { display: flex; flex-direction: column; align-items: flex-start; gap: 0.75rem; max-width: 44rem; margin-top: 2rem; }
