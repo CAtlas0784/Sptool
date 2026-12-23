@@ -1,4 +1,5 @@
 import { CanvasTexture, SRGBColorSpace } from 'three';
+import { artInPhoto, CARD } from '../../motion/closeUp';
 
 export type BoardCard = {
   id: number;
@@ -11,10 +12,7 @@ export type BoardCard = {
   gear: (string | null)[];
 };
 
-const W = 792;
-const H = 1256;
-const PAD = 30;
-const PHOTO = 924;
+const { width: W, height: H, pad: PAD, photo: PHOTO } = CARD;
 
 const loadImage = (src: string) =>
   new Promise<HTMLImageElement | null>((resolve) => {
@@ -61,9 +59,8 @@ export async function cardTexture(card: BoardCard) {
   g.fillStyle = light;
   g.fillRect(PAD, PAD, W - PAD * 2, PHOTO);
   if (art) {
-    const height = Math.max(PHOTO + 30, ((W - PAD * 2) * art.height) / art.width);
-    const width = (height * art.width) / art.height;
-    g.drawImage(art, (W - width) / 2, PAD + 6, width, height);
+    const box = artInPhoto(art.width / art.height);
+    g.drawImage(art, PAD + box.left, PAD + box.top, box.width, box.height);
   }
   g.restore();
 
@@ -98,5 +95,5 @@ export async function cardTexture(card: BoardCard) {
 
   const texture = new CanvasTexture(canvas);
   texture.colorSpace = SRGBColorSpace;
-  return texture;
+  return { texture, aspect: art ? art.width / art.height : (W - PAD * 2) / PHOTO };
 }

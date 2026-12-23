@@ -10,3 +10,6 @@
 .actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }
 .actions button { min-height: 56px; }
 .unlock { display: flex; flex-direction: column; align-items: flex-start; gap: 0.75rem; max-width: 44rem; margin-top: 2rem; }
+
+.changes li { animation: var(--a-rise) 0.4s var(--out) both; animation-delay: calc(var(--i, 0) * 30ms); }
+.notice, .sync [role='status'] { animation: var(--a-rise) 0.35s var(--out) both; }

@@ -23,9 +23,9 @@ const withToken = (target: string, tokenFile: string | undefined): ProxyOptions 
   },
 });
 
-const IMAGE_FOLDERS = ['item', 'character', 'monster', 'bust', 'full', 'motive', 'element'];
-const DATA_FILES = ['manifest.json', 'catalog.json', 'characters.json', 'gear.json'];
-const IMAGE_PATH = new RegExp(`^/((?:${IMAGE_FOLDERS.join('|')})/\\w+\\.webp|${DATA_FILES.map((name) => name.replace('.', '\\.')).join('|')})$`);
+const IMAGE_FOLDERS = ['item', 'character', 'monster', 'bust', 'full', 'motive', 'element', 'board'];
+const DATA_FILES = ['manifest.json', 'art.json', 'catalog.json', 'characters.json', 'gear.json'];
+const IMAGE_PATH = new RegExp(`^/((?:${IMAGE_FOLDERS.join('|')})/[\\w-]+\\.webp|${DATA_FILES.map((name) => name.replace('.', '\\.')).join('|')})$`);
 
 /** รูปเกมอยู่นอก repo: dev server อ่านจากโฟลเดอร์ ส่วน build คัดลอกเฉพาะที่เว็บใช้ */
 const itemImages = (directory: string): Plugin => ({

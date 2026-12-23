@@ -18,8 +18,16 @@
 .back { position: absolute; top: calc(var(--head) + 0.25rem); left: 2.5rem; z-index: 3; display: flex; align-items: center; gap: 0.5rem; min-height: 44px; font-weight: 600; text-decoration: none; }
 .back:hover { text-decoration: underline; text-underline-offset: 0.3em; }
 .stage h1 { position: absolute; top: calc(var(--head) + 3.5rem); left: 2rem; color: var(--lo); line-height: 1; white-space: nowrap; }
-.stage h1 { font-size: min(15rem, calc(64vw / var(--n))); }
-.hero { position: absolute; top: calc(var(--head) + 1.5rem); left: 50%; height: 116%; max-width: none; translate: -54% 0; color: var(--lo); filter: drop-shadow(0 1.5rem 2.25rem var(--lo)); }
+.stage h1 { overflow: hidden; padding-right: 0.1em; font-size: min(15rem, calc(64vw / var(--n))); }
+.stage h1 > span { display: block; animation: var(--a-reveal) 0.9s var(--out) 0.5s both; }
+.hero { position: absolute; top: calc(var(--head) + 1.5rem); left: 50%; width: max-content; height: 116%; translate: -54% 0; transform-origin: 0 0; color: var(--lo); view-transition-name: hero; }
+.hero > :first-child { display: block; width: auto; max-width: none; height: 100%; filter: drop-shadow(0 1.5rem 2.25rem var(--lo)); transition: filter 0.4s; }
+.close { position: absolute; height: auto; max-width: none; opacity: 0; transition: opacity 0.55s ease-in 0.1s; }
+/* ระหว่างบิน ภาพใหญ่ล้นออกนอกครึ่งซ้ายได้ และงดเงาที่กินแรงเครื่อง */
+.stage:has([data-flying]) { overflow: visible; }
+.hero[data-flying] { will-change: transform; }
+.hero[data-flying] > :first-child { filter: none; }
+:global([data-flight]) .close, .build[data-leaving='true'] .close { opacity: 1; transition-duration: 0.2s; }
 /* จางหายก่อนถึงขอบขวา จะได้ไม่เห็นรอยต่อกับแผงข้างๆ */
 .stage::after { content: ''; position: absolute; inset: 55% 0 0; z-index: 1; background: linear-gradient(transparent, var(--lo)); mask-image: linear-gradient(90deg, #000 70%, transparent); pointer-events: none; }
 
@@ -110,6 +118,38 @@
 .choice > span { display: grid; grid-template-rows: minmax(0, 1fr); place-items: center; width: 5.25rem; height: 5.25rem; margin: 0.25rem auto 0.5rem; }
 .choice small { color: var(--muted); font-size: 0.9375rem; }
 .build :global(.tray) { margin-top: 1rem; }
+
+/* เข้าฉาก: แผงทางขวาเลื่อนเข้ามาทีละชั้นตามกล้องที่ถอยออก */
+/* ฉากบังยังไม่เปิด ทุกอย่างรออยู่ก่อน แล้วค่อยเข้ามาพร้อมกล้อง */
+:global([data-flight]) .build:not([data-leaving='true']) * { animation-play-state: paused !important; }
+.pane > * { animation: var(--a-slide-in) 0.8s var(--out) both; }
+.pane > :nth-child(1) { animation-delay: 0.42s; }
+.pane > :nth-child(2) { animation-delay: 0.49s; }
+.pane > :nth-child(3) { animation-delay: 0.56s; }
+.pane > :nth-child(4) { animation-delay: 0.63s; }
+.pane > :nth-child(5) { animation-delay: 0.7s; }
+.pane > .footer { animation: var(--a-rise) 0.7s var(--out) 0.76s both; }
+.level, .mates, .back { animation: var(--a-rise) 0.7s var(--out) 0.6s both; }
+/* สลับตัวละครหรือมาจากหน้าอื่นไม่มีกล้องให้รอ เข้าได้เลย */
+:global([data-move]) .build * { animation-delay: 0s; }
+/* ออกฉาก: ทุกอย่างหลบให้กล้องพุ่งเข้าใบหน้า */
+.pane, .level, .mates, .back, .stage h1 { transition: translate 0.45s var(--in-out), opacity 0.3s; }
+.build[data-leaving='true'] :is(.level, .mates, .back) { translate: 0 6rem; opacity: 0; }
+.build[data-leaving='true'] .pane { translate: 12rem 0; opacity: 0; }
+.build[data-leaving='true'] h1 { translate: -6rem 0; opacity: 0; }
+
+.motive > :is(img, svg) { animation: var(--a-drift) 1.1s var(--out) both; }
+.gearArt img { animation: var(--a-pop) 0.45s var(--back) both; animation-delay: calc(var(--i) * 60ms); }
+.slots > button { transition: background-color 0.2s, color 0.2s; }
+.pips button::before { transition: background-color 0.18s, width 0.18s, height 0.18s; }
+.piece { animation: var(--a-rise) 0.35s var(--out) both; }
+.stat strong { animation: var(--a-fade) 0.4s ease-out both; }
+.result > span { display: block; animation: var(--a-rise) 0.35s var(--out) both; }
+.motives > li, .build :global(.tray) > li { animation: var(--a-rise) 0.4s var(--out) both; animation-delay: calc(var(--i) * 24ms); }
+.choice > img { transition: scale 0.35s var(--out); }
+.choice:hover > img { scale: 1.03; }
+.mates button { transition: translate 0.2s var(--out); }
+.mates button:hover { translate: 0 -0.25rem; }
 
 @media (max-width: 1280px) {
   .pane { padding-right: 1.5rem; }

@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import type { Stat } from '../../api/schemas';
 import { Art } from '../../components/Art';
@@ -9,6 +9,9 @@ import { LiveNumber, useLiveNumber } from '../../components/LiveNumber';
 import { Picker } from '../../components/Picker';
 import { itemName, useI18n } from '../../i18n/i18n';
 import type { MessageKey } from '../../i18n/messages';
+import { land, takeOff } from '../../motion/flight';
+import { still, useSmoothNavigate } from '../../motion/motion';
+import { SmoothLink } from '../../motion/SmoothLink';
 import { autoBuild, maxOut, refineLevelsOf, wear } from '../../workspace/autoBuild';
 import { breakFor } from '../../workspace/breakLevel';
 import { choicesFor, recommended, SLOTS, statsOf } from '../../workspace/game';
@@ -39,8 +42,8 @@ function ChoiceList({ type, choices, chosen, onPick }: {
   if (!choices.length) return <p className="notice">{t('noGameData')}</p>;
   return (
     <ul className={type === 'motive' ? styles.motives : 'tray'}>
-      {choices.map(({ id, note }) => (
-        <li key={id}>
+      {choices.map(({ id, note }, index) => (
+        <li key={id} style={{ '--i': Math.min(index, 14) } as CSSProperties}>
           <button type="button" className={styles.choice} aria-pressed={id === chosen} onClick={() => onPick(id)}>
             {type === 'motive' ? <Art sources={[images.motive(id), images.item(id)]} /> : <span><ItemImage type={type} id={id} /></span>}
             <strong>{itemName(game.named(id), lang)}</strong>
@@ -52,16 +55,48 @@ function ChoiceList({ type, choices, chosen, onPick }: {
   );
 }
 
+/** ตัวเลขวิ่งไปหาค่าใหม่เมื่อปุ่มเป็นคนเปลี่ยน ถ้าผู้ใช้พิมพ์หรือลากเองให้ตามมือทันที */
+function useRunningNumber(value: number) {
+  const [shown, setShown] = useState(value);
+  const typed = useRef(value);
+  useEffect(() => {
+    const from = typed.current;
+    if (from === value) return;
+    typed.current = value;
+    let frame = 0;
+    let start: number | null = null;
+    const step = (now: number) => {
+      start ??= now;
+      const t = still() ? 1 : Math.min(1, (now - start) / 650);
+      setShown(Math.round(from + (value - from) * (1 - (1 - t) ** 3)));
+      if (t < 1) frame = requestAnimationFrame(step);
+    };
+    frame = requestAnimationFrame(step);
+    return () => {
+      cancelAnimationFrame(frame);
+      setShown(value);
+    };
+  }, [value]);
+  return { shown, follow: (next: number) => { typed.current = next; setShown(next); } };
+}
+
 function LevelControl({ level, onChange }: { level: number; onChange: (level: number) => void }) {
   const { t } = useI18n();
-  const live = useLiveNumber(level, 1, LIMITS.level, onChange);
+  const running = useRunningNumber(level);
+  const change = (next: number) => {
+    running.follow(next);
+    onChange(next);
+  };
+  const live = useLiveNumber(level, 1, LIMITS.level, change);
+  // ระหว่างตัวเลขวิ่ง ช่องกรอกโชว์เลขที่วิ่งอยู่ ค่าจริงถูกเก็บไปแล้ว
+  const text = live.problem ? live.text : String(running.shown);
   return (
     <>
       <label>
         <span>{t('level')}</span>
         <input
           inputMode="numeric"
-          value={live.text}
+          value={text}
           aria-invalid={live.problem !== null}
           aria-describedby={live.problem ? 'level-problem' : undefined}
           onChange={(event) => live.change(event.target.value.trim())}
@@ -77,10 +112,10 @@ function LevelControl({ level, onChange }: { level: number; onChange: (level: nu
         type="range"
         min={1}
         max={LIMITS.level}
-        value={level}
+        value={running.shown}
         aria-label={t('level')}
-        style={{ '--at': (level - 1) / (LIMITS.level - 1) } as CSSProperties}
-        onChange={(event) => onChange(Number(event.target.value))}
+        style={{ '--at': (running.shown - 1) / (LIMITS.level - 1) } as CSSProperties}
+        onChange={(event) => change(Number(event.target.value))}
       />
       <span className={styles.marks} aria-hidden="true"><span>1</span><span>{LIMITS.level}</span></span>
     </>
@@ -101,12 +136,29 @@ function MotiveLevel({ level, onChange }: { level: number; onChange: (level: num
 function Editor({ build }: { build: Build }) {
   const { t, lang } = useI18n();
   const navigate = useNavigate();
+  const go = useSmoothNavigate();
   const { game, workspace, update } = useWorkspace();
   const { gear } = game;
   const meta = game.metas[build.id];
   const [slot, setSlot] = useState<number>(1);
   const [picking, setPicking] = useState<'motive' | 'gear' | null>(null);
   const [advice, setAdvice] = useState<MessageKey | null>(null);
+  const hero = useRef<HTMLDivElement>(null);
+  const [leaving, setLeaving] = useState(false);
+  const crop = game.crops[build.id];
+  const color = elementColor(meta?.element);
+
+  // กล้องของกระดานจบที่ใบหน้า หน้านี้เริ่มจากกรอบเดียวกันแล้วถอยออก
+  useLayoutEffect(() => {
+    if (hero.current) land(hero.current, build.id, crop);
+  }, [build.id, crop]);
+  const goBack = async (event: MouseEvent) => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || still() || !hero.current) return;
+    event.preventDefault();
+    setLeaving(true);
+    await takeOff(hero.current, build.id, color, crop);
+    void navigate('/characters');
+  };
 
   const edit = (change: Partial<Build>) => {
     setAdvice(null);
@@ -154,14 +206,20 @@ function Editor({ build }: { build: Build }) {
   };
 
   return (
-    <div className={styles.build} style={{ '--c': elementColor(meta?.element) } as CSSProperties}>
+    <div className={styles.build} data-leaving={leaving} style={{ '--c': color } as CSSProperties}>
       <section className={styles.stage}>
-        <Link to="/characters" className={styles.back}>
+        <Link to="/characters" className={styles.back} onClick={(event) => void goBack(event)}>
           <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M8 1 3 6l5 5" fill="none" stroke="currentColor" strokeWidth="2" /></svg>
           {t('backToBoard')}
         </Link>
-        <h1 style={{ '--n': Math.max(5, name.length) } as CSSProperties}>{name}</h1>
-        <Art className={styles.hero} sources={[images.full(build.id), images.bust(build.id), images.head(build.id)]} />
+        <h1 style={{ '--n': Math.max(5, name.length) } as CSSProperties}><span>{name}</span></h1>
+        <div ref={hero} className={styles.hero}>
+          <Art sources={[images.full(build.id), images.bust(build.id), images.head(build.id)]} />
+          {/* ภาพครึ่งตัวคมกว่าตอนโคลสอัป ซ้อนไว้พอดีแล้วจางหายระหว่างถอยกล้อง */}
+          {crop && __ITEM_IMAGES__ && (
+            <img src={images.bust(build.id)} alt="" className={styles.close} style={{ left: `${crop.x * 100}%`, top: `${crop.y * 100}%`, width: `${crop.w * 100}%` }} />
+          )}
+        </div>
         <div className={styles.level}>
           {meta?.element && <img className={styles.element} src={images.element(meta.element)} alt="" onError={(event) => { event.currentTarget.hidden = true; }} />}
           {/* PS ไม่รับเลเวลนอกช่วงของขั้นทะลุ จึงเลื่อนขั้นตามให้ */}
@@ -170,7 +228,7 @@ function Editor({ build }: { build: Build }) {
         {team && team.characterIds.length > 1 && (
           <nav className={styles.mates} aria-label={t('teamMembers')}>
             {team.characterIds.map((id) => (
-              <button key={id} type="button" aria-pressed={id === build.id} aria-label={itemName(game.named(id, 'character'), lang)} onClick={() => navigate(`/characters/${id}`, { replace: true })}>
+              <button key={id} type="button" aria-pressed={id === build.id} aria-label={itemName(game.named(id, 'character'), lang)} onClick={() => id !== build.id && go(`/characters/${id}`, { replace: true })}>
                 <Art sources={[images.head(id), images.bust(id)]} />
               </button>
             ))}
@@ -208,7 +266,7 @@ function Editor({ build }: { build: Build }) {
         </div>
         <div className={styles.slots} role="group" aria-label={t('equipment')}>
           {slots.map((piece, index) => (
-            <button key={index} type="button" aria-pressed={slot === index + 1} data-empty={piece === null} onClick={() => setSlot(index + 1)}>
+            <button key={index} type="button" aria-pressed={slot === index + 1} data-empty={piece === null} style={{ '--i': index } as CSSProperties} onClick={() => setSlot(index + 1)}>
               <span>{t(slotName(index + 1))}</span>
               <span className={styles.gearArt}>{piece && <ItemImage key={piece.id} type="equipment" id={piece.id} />}</span>
               {piece && <StatList stats={statsOf(gear, piece).main.slice(0, 1)} />}
@@ -216,7 +274,7 @@ function Editor({ build }: { build: Build }) {
           ))}
         </div>
         <div className={`sheet ${styles.detail}`}>
-          <div className={styles.piece}>
+          <div key={`${slot}-${selected?.id ?? 0}`} className={styles.piece}>
             <strong>{selected ? itemName(game.named(selected.id), lang) : t('emptyGear')}</strong>
             <span>{[t(slotName(slot)), selected && gear.items[selected.id] && `${t('level')} ${gear.items[selected.id]?.level}`].filter(Boolean).join(', ')}</span>
           </div>
@@ -264,14 +322,14 @@ function Editor({ build }: { build: Build }) {
         </details>
 
         <div className={styles.footer}>
-          <p role="status" className={styles.result}>{advice && t(advice)}</p>
+          <p role="status" className={styles.result}>{advice && <span key={advice}>{t(advice)}</span>}</p>
           <div className={styles.actions}>
             <button type="button" onClick={wearBuild}>{t('useRecommended')}</button>
             <button type="button" onClick={() => edit(maxOut(gear, meta, build))}>{t('maxOut')}</button>
-            <Link to="/sync" className={styles.save}>
+            <SmoothLink to="/sync" className={styles.save}>
               <strong>{t('syncButton')}</strong>
               <span>{t('savedHere')}</span>
-            </Link>
+            </SmoothLink>
           </div>
         </div>
       </section>

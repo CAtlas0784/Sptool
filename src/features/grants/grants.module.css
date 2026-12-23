@@ -49,3 +49,5 @@
 @media (min-width: 901px) {
   .sheet { width: 24rem; margin-left: auto; }
 }
+
+.line, .receipt, .unknown { animation: var(--a-rise) 0.35s var(--out) both; }

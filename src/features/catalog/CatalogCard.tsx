@@ -1,3 +1,4 @@
+import type { MouseEvent } from 'react';
 import type { CatalogItem } from '../../api/schemas';
 import { ItemImage } from '../../components/ItemImage';
 import { itemName, useI18n } from '../../i18n/i18n';
@@ -14,7 +15,7 @@ type Props = {
   disabled?: boolean;
   /** กดไม่ได้เพราะเป็นข้อมูลอ้างอิง ไม่ใช่เพราะใช้ไม่ได้ จึงไม่ล็อกช่อง */
   viewOnly?: boolean;
-  onClick: () => void;
+  onClick: (event: MouseEvent<HTMLButtonElement>) => void;
 };
 
 export function CatalogCard({ item, label, note, tag, selected = false, disabled = false, viewOnly = false, onClick }: Props) {

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Navigate, NavLink, Outlet, Route, Routes, useLocation } from 'react-router-dom';
+import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
 import styles from './App.module.css';
 import { AccountPage } from './features/account/AccountPage';
 import { BackupPage } from './features/backup/BackupPage';
@@ -19,6 +19,8 @@ import { TeamsPage } from './features/teams/TeamsPage';
 import { I18nProvider, useI18n } from './i18n/i18n';
 import type { MessageKey } from './i18n/messages';
 import { mockEnabled } from './mocks/enabled';
+import { useCommitSignal } from './motion/motion';
+import { SmoothNavLink } from './motion/SmoothLink';
 import { useWorkspace, WorkspaceProvider } from './workspace/WorkspaceProvider';
 
 type Page = { path: string; label: MessageKey; /** หน้าที่อ่านจาก PS แสดงเฉพาะเมื่อ PS ต่ออยู่และมีฟีเจอร์นี้ */ feature?: string };
@@ -56,6 +58,7 @@ function Shell() {
   const { t, toggle } = useI18n();
   const { session, needsToken, disconnect } = useSession();
   const { pathname } = useLocation();
+  useCommitSignal();
   const status = useStatus();
   const connected = status.isSuccess && !needsToken;
   const features = status.data?.features;
@@ -80,21 +83,24 @@ function Shell() {
           {menu.map(({ label, pages }) => {
             const inside = current?.label === label;
             return (
-              <NavLink key={label} to={pages[0]?.path ?? '/'} className={inside ? styles.current : undefined}>{t(label)}</NavLink>
+              <SmoothNavLink key={label} to={pages[0]?.path ?? '/'} className={inside ? styles.current : undefined}>
+                {t(label)}
+                {inside && <span className={styles.underline} />}
+              </SmoothNavLink>
             );
           })}
         </nav>
         <div className={styles.status}>
           {/* ผู้เล่นมีความหมายเฉพาะหน้าที่คุยกับ PS หน้า Sync มีช่องเลือกของตัวเอง */}
           {connected && usesPlayer && <PlayerSelect />}
-          <NavLink to="/connect">{connected ? `● ${t('connected')}` : `○ ${t('notConnected')}`}</NavLink>
+          <SmoothNavLink to="/connect">{connected ? `● ${t('connected')}` : `○ ${t('notConnected')}`}</SmoothNavLink>
           {connected && session.token && <button type="button" className={styles.disconnect} onClick={disconnect}>{t('disconnect')}</button>}
           <button type="button" onClick={toggle}>{t('switchLanguage')}</button>
         </div>
       </header>
       {current && subpages.length > 1 && (
         <nav className={styles.pages} aria-label={t(current.label)}>
-          {subpages.map(({ path, label }) => <NavLink key={path} to={path}>{t(label)}</NavLink>)}
+          {subpages.map(({ path, label }) => <SmoothNavLink key={path} to={path}>{t(label)}</SmoothNavLink>)}
         </nav>
       )}
       <Outlet />

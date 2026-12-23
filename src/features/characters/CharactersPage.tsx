@@ -1,7 +1,11 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
+import { elementColor } from '../../components/elementColor';
 import { itemName, useI18n } from '../../i18n/i18n';
 import type { MessageKey } from '../../i18n/messages';
+import { still } from '../../motion/motion';
+import { SmoothLink } from '../../motion/SmoothLink';
+import { useFly } from '../../motion/useFly';
 import { autoBuild, maxOut } from '../../workspace/autoBuild';
 import { useWorkspace } from '../../workspace/WorkspaceProvider';
 import { buildOf, withBuild, type Build } from '../../workspace/workspace';
@@ -13,6 +17,7 @@ import { useFavorites } from './favorites';
 export function CharactersPage() {
   const { t, lang } = useI18n();
   const navigate = useNavigate();
+  const fly = useFly();
   const { game, workspace, update } = useWorkspace();
   const { favorites, toggle } = useFavorites();
   const [text, setText] = useState('');
@@ -40,7 +45,7 @@ export function CharactersPage() {
         <input type="search" value={text} onChange={(event) => setText(event.target.value)} placeholder={t('search')} aria-label={t('search')} />
         <button type="button" onClick={() => editAll('autoAllConfirm', (build) => autoBuild(game.gear, game.metas[build.id], build) ?? build)}>{t('autoAll')}</button>
         <button type="button" onClick={() => editAll('maxAllConfirm', (build) => maxOut(game.gear, game.metas[build.id], build))}>{t('maxAll')}</button>
-        <Link to="/characters" className="button">{t('backToBoard')}</Link>
+        <SmoothLink to="/characters" className="button">{t('backToBoard')}</SmoothLink>
       </div>
       {shown.length === 0 && <p className="notice">{t('noResults', { q: text.trim() })}</p>}
       <ul className="tray">
@@ -53,7 +58,7 @@ export function CharactersPage() {
                 item={{ ...character, type: 'character' }}
                 label={`${name} ID ${character.id}`}
                 note={`${t('level')} ${buildOf(workspace, character.id).level}`}
-                onClick={() => navigate(`/characters/${character.id}`)}
+                onClick={(event) => (still() ? navigate(`/characters/${character.id}`) : fly(event.currentTarget.querySelector('img') ?? event.currentTarget, character.id, elementColor(game.metas[character.id]?.element)))}
               />
               <button type="button" className={styles.star} aria-pressed={favorite} aria-label={t('favorite', { name })} onClick={() => toggle(character.id)}>
                 <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">

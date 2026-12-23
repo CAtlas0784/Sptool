@@ -1,10 +1,14 @@
-import { useEffect, useRef, useState, type MouseEvent } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Art } from '../../components/Art';
 import { elementColor } from '../../components/elementColor';
 import { images } from '../../components/images';
 import { ItemImage } from '../../components/ItemImage';
 import { itemName, useI18n } from '../../i18n/i18n';
+import { arrivingId, hideChrome, preload, prepareCover, releaseCover, showChrome, showCover } from '../../motion/flight';
+import { still } from '../../motion/motion';
+import { SmoothLink } from '../../motion/SmoothLink';
+import { useFly } from '../../motion/useFly';
 import { SLOTS } from '../../workspace/game';
 import { useWorkspace } from '../../workspace/WorkspaceProvider';
 import { buildOf } from '../../workspace/workspace';
@@ -34,15 +38,24 @@ function Photo({ member }: { member: Member }) {
   );
 }
 
+/** สร้างฉากครั้งเดียวแล้วเก็บไว้ กลับมาหน้านี้จะได้ไม่ต้องสร้างผนังใหม่ */
+let sharedScene: Promise<BoardScene> | null = null;
+const openScene = () =>
+  (sharedScene ??= import('./scene').then(({ createBoardScene }) => createBoardScene({ still: still() })));
+
+/** loading: รอฉาก, ready: ใช้ฉาก 3 มิติ, flat: จอแคบหรือเปิด 3 มิติไม่ได้ ใช้รูปแบบเรียบ */
+type Stage = 'loading' | 'ready' | 'flat';
+
 /** ลิงก์จริงหนึ่งอันต่อหนึ่งรูป บนจอกว้างวางทับฉาก 3 มิติ บนจอแคบหรือเครื่องที่เปิด 3 มิติไม่ได้ใช้เป็นหน้าตาเอง */
 function Pinboard({ members }: { members: Member[] }) {
   const { t } = useI18n();
   const navigate = useNavigate();
+  const fly = useFly();
   const host = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLUListElement>(null);
   const scene = useRef<BoardScene | null>(null);
-  const [ready, setReady] = useState(false);
-  // เทียบด้วยเนื้อหา วาดซ้ำด้วยข้อมูลเดิมจะไม่สร้างฉากใหม่
+  const [stage, setStage] = useState<Stage>(() => (can3D() ? 'loading' : 'flat'));
+  // เทียบด้วยเนื้อหา วาดซ้ำด้วยข้อมูลเดิมจะไม่แตะฉาก
   const content = JSON.stringify(
     members.map((member): BoardCard => ({
       ...member,
@@ -50,55 +63,83 @@ function Pinboard({ members }: { members: Member[] }) {
       gear: member.gear.map((id) => (id === null ? null : images.item(id))),
     })),
   );
+  const latest = useRef(content);
 
   useEffect(() => {
     const element = host.current;
-    if (!element || !can3D()) return;
-    let cancelled = false;
-    import('./scene')
-      .then(({ createBoardScene }) =>
-        createBoardScene(element, JSON.parse(content) as BoardCard[], {
-          still: query('(prefers-reduced-motion: reduce)'),
-          onLayout: (rects) => {
-            rects.forEach((rect, index) => {
-              const item = list.current?.children[index];
-              if (!(item instanceof HTMLElement)) return;
-              for (const side of ['left', 'top', 'width', 'height'] as const) item.style[side] = `${rect[side]}px`;
-            });
-          },
-        }),
-      )
-      .then((created) => {
-        if (cancelled) return created.dispose();
-        scene.current = created;
-        setReady(true);
+    if (!element || !can3D()) {
+      releaseCover();
+      return;
+    }
+    let left = false;
+    const cards = () => JSON.parse(latest.current) as BoardCard[];
+    const arriving = arrivingId();
+    openScene()
+      .then(async (shared) => {
+        if (left) return;
+        shared.attach(element, (rects) => {
+          rects.forEach((rect, index) => {
+            const item = list.current?.children[index];
+            if (!(item instanceof HTMLElement)) return;
+            for (const side of ['left', 'top', 'width', 'height'] as const) item.style[side] = `${rect[side]}px`;
+          });
+        });
+        scene.current = shared;
+        const index = cards().findIndex(({ id }) => id === arriving);
+        const shown = shared.show(cards());
+        // กลับมาจากหน้าปั้นบิลด์: รอรูปใหม่วาดเสร็จ เริ่มที่ใบหน้าเดียวกัน แล้วถอยกล้องออก
+        if (arriving !== null) await shown;
+        if (left) return;
+        if (index >= 0) shared.zoomOut(index);
+        setStage('ready');
+        releaseCover(150);
       })
       // เปิด 3 มิติไม่ได้ก็ยังมีกระดานแบบเรียบให้ใช้
-      .catch(() => setReady(false));
+      .catch(() => {
+        if (left) return;
+        sharedScene = null;
+        setStage('flat');
+        releaseCover();
+      });
     return () => {
-      cancelled = true;
-      scene.current?.dispose();
+      left = true;
+      scene.current?.detach();
       scene.current = null;
-      setReady(false);
     };
+  }, []);
+
+  useEffect(() => {
+    if (latest.current === content) return;
+    latest.current = content;
+    void scene.current?.show(JSON.parse(content) as BoardCard[]);
   }, [content]);
 
-  const open = (event: MouseEvent, index: number, id: number) => {
-    if (!scene.current || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  const open = async (event: MouseEvent<HTMLAnchorElement>, index: number, member: Member) => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || still()) return;
     event.preventDefault();
-    void scene.current.open(index).then(() => navigate(`/characters/${id}`));
+    const active = scene.current;
+    if (!active) return fly(event.currentTarget.querySelector(`.${styles.portrait}`) ?? event.currentTarget, member.id, member.color);
+    hideChrome();
+    preload(member.id);
+    const zoomed = active.zoomIn(index);
+    const cover = await prepareCover(member.id, member.color);
+    // ฉากบังเริ่มขึ้นช่วงท้ายที่กล้องเกือบหยุด ใบหน้าตรงกันแล้ว
+    if (cover) await showCover(cover, 120, 520);
+    else showChrome();
+    await zoomed;
+    void navigate(`/characters/${member.id}`);
   };
 
   return (
-    <div className={styles.board} data-3d={ready}>
+    <div className={styles.board} data-stage={stage}>
       <div ref={host} className={styles.scene} aria-hidden="true" />
       <ul ref={list} className={styles.photos}>
         {members.map((member, index) => (
-          <li key={member.id}>
+          <li key={member.id} style={{ '--i': index } as CSSProperties}>
             <Link
               to={`/characters/${member.id}`}
               aria-label={`${member.name} ${t('level')} ${member.level}`}
-              onClick={(event) => open(event, index, member.id)}
+              onClick={(event) => void open(event, index, member)}
               onPointerEnter={() => scene.current?.hover(index)}
               onPointerLeave={() => scene.current?.hover(null)}
               onFocus={() => scene.current?.hover(index)}
@@ -113,11 +154,23 @@ function Pinboard({ members }: { members: Member[] }) {
   );
 }
 
+/** กลับมาแล้วเห็นทีมที่ดูค้างไว้ */
+const LAST_TEAM = 'sptool.boardTeam';
+
 export function BoardPage() {
   const { t, lang } = useI18n();
   const { game, workspace } = useWorkspace();
   const { favorites } = useFavorites();
-  const [chosen, setChosen] = useState(workspace.activeTeamId);
+  const fly = useFly();
+  const [chosen, setChosen] = useState(() => {
+    const arriving = arrivingId();
+    const seen = [Number(sessionStorage.getItem(LAST_TEAM)), workspace.activeTeamId].find((id) => workspace.teams.some((entry) => entry.id === id && (arriving === null || entry.characterIds.includes(arriving))));
+    return seen ?? workspace.teams.find(({ characterIds }) => arriving !== null && characterIds.includes(arriving))?.id ?? workspace.activeTeamId;
+  });
+  const choose = (id: number) => {
+    sessionStorage.setItem(LAST_TEAM, String(id));
+    setChosen(id);
+  };
   // ทีมว่างไม่มีอะไรให้ดูบนกระดาน จัดคนเข้าได้ที่หน้าจัดทีม
   const filled = workspace.teams.filter(({ characterIds, id }) => characterIds.length > 0 || id === workspace.activeTeamId);
   const team = filled.find(({ id }) => id === chosen) ?? filled[0];
@@ -139,12 +192,12 @@ export function BoardPage() {
     <main className={styles.page}>
       <h1 className="visually-hidden">{t('navCharacters')}</h1>
       {members.length ? <Pinboard members={members} /> : (
-        <p className={`notice ${styles.none}`}>{t('teamEmpty')} <Link to="/teams">{t('navTeams')}</Link></p>
+        <p className={`notice ${styles.none}`}>{t('teamEmpty')} <SmoothLink to="/teams">{t('navTeams')}</SmoothLink></p>
       )}
       <div className={styles.foot}>
         <div className={`sheet ${styles.teams}`} role="group" aria-label={t('navTeams')}>
           {filled.map(({ id }) => (
-            <button key={id} type="button" aria-pressed={id === team?.id} onClick={() => setChosen(id)} aria-label={t('team', { id })}>
+            <button key={id} type="button" aria-pressed={id === team?.id} onClick={() => choose(id)} aria-label={t('team', { id })}>
               {id === team?.id ? t('team', { id }) : id}
             </button>
           ))}
@@ -155,7 +208,15 @@ export function BoardPage() {
               const { level } = buildOf(workspace, id);
               return (
                 <li key={id}>
-                  <Link to={`/characters/${id}`} aria-label={`${itemName(game.named(id, 'character'), lang)} ${t('level')} ${level}`}>
+                  <Link
+                    to={`/characters/${id}`}
+                    aria-label={`${itemName(game.named(id, 'character'), lang)} ${t('level')} ${level}`}
+                    onClick={(event) => {
+                      if (event.ctrlKey || event.metaKey || event.shiftKey || still()) return;
+                      event.preventDefault();
+                      fly(event.currentTarget, id, elementColor(game.metas[id]?.element));
+                    }}
+                  >
                     <Art sources={[images.head(id), images.bust(id)]} />
                     <span>{level}</span>
                   </Link>
@@ -163,7 +224,7 @@ export function BoardPage() {
               );
             })}
           </ul>
-          <Link to="/characters/all" className={styles.all}>{t('allCharacters', { count: game.characterIds.length })}</Link>
+          <SmoothLink to="/characters/all" className={styles.all}>{t('allCharacters', { count: game.characterIds.length })}</SmoothLink>
         </div>
       </div>
     </main>

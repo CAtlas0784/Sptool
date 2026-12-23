@@ -48,6 +48,9 @@ const gearSchema = z.object({
 });
 export type Gear = z.infer<typeof gearSchema>;
 
+/** ภาพครึ่งตัวอยู่ตรงไหนของภาพเต็มตัว ใช้ซ้อนใบหน้าตอนเปลี่ยนหน้า */
+const artSchema = z.record(z.string(), z.object({ x: z.number(), y: z.number(), w: z.number() }));
+
 const NO_META: Record<string, CharacterMeta> = {};
 const NO_GEAR: Gear = { items: {}, sets: {}, stats: {}, motives: {}, refineScale: {} };
 
@@ -60,12 +63,13 @@ export type Game = ReturnType<typeof useGame>;
 
 /** ข้อมูลเกมที่ไม่ขึ้นกับผู้เล่น โหลดครั้งเดียว ไม่ต้องมี PS */
 export function useGame() {
-  const [catalog, meta, gear, manifest] = useQueries({
+  const [catalog, meta, gear, manifest, crops] = useQueries({
     queries: [
       { queryKey: ['local-catalog'], queryFn: loadLocalCatalog, staleTime: Infinity },
       { queryKey: ['game-characters'], queryFn: async () => (await fetchGameData('characters', metaSchema)) ?? NO_META, staleTime: Infinity },
       { queryKey: ['game-gear'], queryFn: loadGear, staleTime: Infinity },
       { queryKey: ['game-manifest'], queryFn: loadManifest, staleTime: Infinity },
+      { queryKey: ['game-art'], queryFn: async () => (await fetchGameData('art', artSchema)) ?? {}, staleTime: Infinity },
     ],
   });
   const metas = meta.data ?? NO_META;
@@ -77,6 +81,7 @@ export function useGame() {
     metas,
     gear: gear.data ?? NO_GEAR,
     manifest: manifest.data ?? null,
+    crops: crops.data ?? {},
     /** ชื่อจากไฟล์เกม ไม่มีชื่อให้ผู้เรียกแสดง ID */
     named: (id: number, type?: 'character') => ({
       id,

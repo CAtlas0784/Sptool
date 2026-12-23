@@ -1,24 +1,32 @@
 /*
-  โต๊ะสืบสวน: ไม้เข้มใต้โคมไฟคือพื้น กระดาษคือที่ที่ผู้ใช้เขียนและสั่ง สีแดงของหมุดกับเชือกใช้กับการลงมือทำบนกระดาษเท่านั้น
+  ห้องสืบสวน: ผนังกราไฟต์ใต้โคมไฟคือพื้น กระดาษคือที่ที่ผู้ใช้เขียนและสั่ง สีแดงของหมุดกับเชือกใช้กับการลงมือทำบนกระดาษเท่านั้น
   คลาส .sheet สลับตัวแปรทั้งชุด ปุ่มและช่องกรอกจึงเปลี่ยนตามพื้นที่มันวางอยู่
 */
 :root {
   --head: 4.75rem;
-  --cabinet: #160d09;
-  --bg: #20130d;
-  --cell: #2e1c14;
-  --cell-hover: #402a1f;
-  --line: #160d09;
-  --line-strong: #937a6a;
-  --text: #f3e9df;
-  --muted: #c5afa0;
+  --cabinet: #111014;
+  --bg: #1a191d;
+  --cell: #26242a;
+  --cell-hover: #36333c;
+  --line: #111014;
+  --line-strong: #87818f;
+  --text: #f3efe9;
+  --muted: #b9b2bd;
   --accent: #efe7dc;
   --accent-hover: #ffffff;
   --on-accent: #1f1210;
   --danger: #ff9f88;
-  --field: #160d09;
+  --field: #111014;
   --display: 'Chonburi', 'Noto Serif Thai', serif;
   color-scheme: dark;
+  --out: cubic-bezier(0.2, 0.85, 0.25, 1);
+  --in-out: cubic-bezier(0.65, 0, 0.3, 1);
+  /* กล้อง: ออกตัวนุ่ม วิ่งเร็วกลางทาง แล้วค่อยๆ หยุด */
+  --camera: cubic-bezier(0.55, 0, 0.12, 1);
+  --back: cubic-bezier(0.3, 1.5, 0.5, 1);
+  interpolate-size: allow-keywords;
+  /* CSS Modules เปลี่ยนชื่อ animation ในไฟล์ของมัน จึงต้องอ้างคีย์เฟรมกลางผ่านตัวแปร */
+  --a-fade: fade; --a-rise: rise; --a-slide-in: slide-in; --a-pop: pop; --a-reveal: reveal; --a-drift: drift;
 }
 
 .sheet {
@@ -52,7 +60,6 @@ body {
 h1, h2, h3, p, ul { margin: 0; }
 h1, h2, h3 { font-family: var(--display); font-weight: 400; text-wrap: balance; }
 h1 { font-size: 2.25rem; line-height: 1.3; }
-h1 > span { color: var(--muted); font: 400 1.0625rem 'K2D', sans-serif; }
 h2 { font-size: 1.4375rem; line-height: 1.4; }
 h3 { font-size: 1.1875rem; }
 ul { padding: 0; list-style: none; }
@@ -61,7 +68,7 @@ button, input, select { font: inherit; color: inherit; border-radius: 0; }
 
 input, select, textarea { background: var(--field); border: 1px solid var(--line-strong); }
 input, select { min-height: 44px; min-width: 0; padding: 0 0.75rem; }
-select option { background: #20130d; color: #f3e9df; }
+select option { background: #1a191d; color: #f3efe9; }
 input::placeholder { color: var(--muted); opacity: 1; }
 input[aria-invalid='true'] { border-color: var(--danger); box-shadow: inset 0 0 0 1px var(--danger); }
 input[type='checkbox'], input[type='radio'] { flex: none; width: 20px; min-height: 20px; accent-color: var(--accent); }
@@ -108,11 +115,62 @@ button.primary:hover:not(:disabled), a.primary:hover { background: var(--accent-
 
 textarea { color: inherit; padding: 0.75rem; border-radius: 0; font: 0.9375rem/1.5 ui-monospace, Consolas, monospace; resize: vertical; }
 
+/* การเคลื่อนไหวที่ใช้ร่วมกัน */
+@keyframes fade { from { opacity: 0; } }
+@keyframes rise { from { opacity: 0; translate: 0 1.25rem; } }
+@keyframes slide-in { from { opacity: 0; translate: 5rem 0; } }
+@keyframes pop { from { opacity: 0; scale: 0.7; } }
+@keyframes reveal { from { translate: 0 105%; } }
+@keyframes drift { from { opacity: 0; scale: 1.08; } }
+
+button, a.button, input, select { transition: background-color 0.16s, border-color 0.16s, color 0.16s, opacity 0.2s, scale 0.12s var(--out); }
+button:active:not(:disabled), a.button:active { scale: 0.97; }
+main:not([class*='page']) > *, .page > * { animation: rise 0.45s var(--out) both; }
+.page > :nth-child(2) { animation-delay: 0.05s; }
+.page > :nth-child(n + 3) { animation-delay: 0.1s; }
+.tray > li { animation: fade 0.3s ease-out both; }
+details::details-content { block-size: 0; overflow: clip; transition: block-size 0.35s var(--out), content-visibility 0.35s allow-discrete; }
+details[open]::details-content { block-size: auto; }
+
+dialog { opacity: 0; translate: 0 1.5rem; scale: 0.98; transition: opacity 0.22s, translate 0.32s var(--out), scale 0.32s var(--out), display 0.32s allow-discrete, overlay 0.32s allow-discrete; }
+dialog[open] { opacity: 1; translate: none; scale: none; }
+dialog::backdrop { opacity: 0; transition: opacity 0.3s, display 0.3s allow-discrete, overlay 0.3s allow-discrete; }
+dialog[open]::backdrop { opacity: 1; }
+@starting-style {
+  dialog[open] { opacity: 0; translate: 0 1.5rem; scale: 0.98; }
+  dialog[open]::backdrop { opacity: 0; }
+}
+
+/* เปลี่ยนหน้า: กล้องแพนไปตามผนัง หน้าเก่าถอยลึกและมืดลง หน้าใหม่เลื่อนมาทับ */
+::view-transition-group(*) { animation-duration: 0.7s; animation-timing-function: var(--camera); }
+::view-transition-image-pair(root) { isolation: auto; }
+::view-transition-old(root), ::view-transition-new(root) { mix-blend-mode: normal; animation: none; }
+::view-transition-group(header), ::view-transition-group(nav-underline) { z-index: 2; }
+::view-transition-old(header), ::view-transition-new(header) { animation-duration: 0.35s; }
+[data-move='forward'] { --from: 100vw; --to: -28vw; }
+[data-move='back'] { --from: -100vw; --to: 28vw; }
+:is([data-move='forward'], [data-move='back'])::view-transition-old(root) { animation: pan-out 0.7s var(--camera) both; }
+:is([data-move='forward'], [data-move='back'])::view-transition-new(root) { animation: pan-in 0.7s var(--camera) both; box-shadow: 0 0 6rem rgb(0 0 0 / 0.8); }
+[data-move='swap']::view-transition-old(root) { animation: 0.18s ease-in both fade reverse; }
+[data-move='swap']::view-transition-new(root) { animation: rise 0.4s var(--out) 0.08s both; }
+[data-move='turn']::view-transition-old(root) { animation: none; }
+[data-move='turn']::view-transition-new(root) { animation: fade 0.3s ease-out both; }
+/* ตัวละครเก่าเดินออก ตัวใหม่เดินเข้า */
+::view-transition-group(hero) { animation: none; }
+::view-transition-old(hero), ::view-transition-new(hero) { mix-blend-mode: normal; height: 100%; width: auto; }
+[data-move='turn']::view-transition-old(hero) { animation: walk-out 0.4s var(--in-out) both; }
+[data-move='turn']::view-transition-new(hero) { animation: walk-in 0.65s var(--out) 0.12s both; }
+:is([data-move='forward'], [data-move='back'])::view-transition-old(hero) { animation: pan-out 0.6s var(--in-out) both, fade 0.35s ease-in both reverse; }
+@keyframes pan-out { to { translate: var(--to) 0; filter: brightness(0.35); } }
+@keyframes pan-in { from { translate: var(--from) 0; } }
+@keyframes walk-out { to { translate: -9rem 0; opacity: 0; } }
+@keyframes walk-in { from { translate: 9rem 0; opacity: 0; } }
+
 @media (max-width: 900px) {
   h1 { font-size: 1.75rem; }
   .page { padding: 1rem 1rem 2rem; }
   .tray { grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr)); }
 }
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation: none !important; transition: none !important; }
+  *, *::before, *::after, ::backdrop, ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; transition: none !important; }
 }

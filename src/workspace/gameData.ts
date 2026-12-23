@@ -25,7 +25,7 @@ export const loadManifest = () =>
   (manifest ??= __ITEM_IMAGES__ ? readJson(images.data('manifest'), manifestSchema, { cache: 'no-cache' }) : Promise.resolve(null));
 
 /** null คือไม่มีไฟล์หรืออ่านไม่ได้ เว็บยังใช้งานต่อได้โดยเห็นเป็น ID */
-export async function fetchGameData<T>(name: 'catalog' | 'characters' | 'gear', schema: z.ZodType<T>): Promise<T | null> {
+export async function fetchGameData<T>(name: 'art' | 'catalog' | 'characters' | 'gear', schema: z.ZodType<T>): Promise<T | null> {
   if (!__ITEM_IMAGES__) return null;
   return readJson(images.data(name, (await loadManifest())?.files[`${name}.json`]), schema);
 }
