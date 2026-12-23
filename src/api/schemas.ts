@@ -40,6 +40,10 @@ export const catalogItemSchema = z.object({
   enabled: z.boolean(),
 });
 export const catalogPageSchema = pageSchema(catalogItemSchema);
+export const catalogTypesSchema = z.object({
+  gameVersion: z.string(),
+  types: z.array(z.object({ type: z.string(), count: z.number().int().nonnegative() })),
+});
 
 export const inventorySchema = z.object({
   items: z.array(

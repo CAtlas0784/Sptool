@@ -47,6 +47,7 @@ test('PS ไม่ขอ token จากเว็บ (proxy แนบให้):
     http.get('*/sptool/v1/status', () =>
       HttpResponse.json({ ok: true, requestId: 'r', data: { apiVersion: '1', gameVersion: 'MOCK', features: ['grants'] } }),
     ),
+    http.get('*/sptool/v1/catalog', () => HttpResponse.json({ ok: true, requestId: 'r', data: { gameVersion: 'MOCK', types: [] } })),
     http.get('*/sptool/v1/catalog/:type', () =>
       HttpResponse.json({ ok: true, requestId: 'r', data: { items: [], page: 1, pageSize: 24, total: 0 } }),
     ),
@@ -63,7 +64,7 @@ test('เชื่อมต่อ: token ผิดแจ้ง error แล้�
   expect(await screen.findByRole('alert')).toHaveTextContent('Token ไม่ถูกต้อง');
   await userEvent.clear(token);
   await userEvent.type(token, `${MOCK_TOKEN}{Enter}`);
-  expect(await screen.findByText('35 รายการ')).toBeInTheDocument();
+  expect(await screen.findByText('37 รายการ')).toBeInTheDocument();
   expect(JSON.stringify(localStorage)).not.toContain(MOCK_TOKEN);
 });
 
@@ -89,6 +90,31 @@ test.each([
   await userEvent.type(await screen.findByRole('searchbox'), text);
   await screen.findByText('1 รายการ');
   expect(screen.getByRole('button', { name: new RegExp(`ID ${id}$`) })).toBeInTheDocument();
+});
+
+test('ตัวเลือกหมวดมาจาก PS และหมวดที่เว็บไม่รู้จักยังเลือกได้', async () => {
+  const asked: string[] = [];
+  server.use(
+    http.get('*/sptool/v1/catalog', () =>
+      HttpResponse.json({
+        ok: true,
+        requestId: 'r',
+        data: { gameVersion: 'MOCK', types: [{ type: 'gem', count: 3 }, { type: 'character', count: 2 }, { type: 'monster', count: 4 }, { type: 'brand-new', count: 1 }] },
+      }),
+    ),
+    http.get('*/sptool/v1/catalog/:type', ({ params }) => {
+      asked.push(String(params.type));
+      return HttpResponse.json({ ok: true, requestId: 'r', data: { items: [], page: 1, pageSize: 48, total: 0 } });
+    }),
+  );
+  open();
+  const select = await screen.findByRole('combobox', { name: 'หมวด' });
+  await within(select).findByRole('option', { name: 'มอนสเตอร์ (4)' });
+  expect(within(select).getAllByRole('option').map((option) => option.textContent)).toEqual([
+    'ไอเทมทั้งหมด (4)', 'อัญมณี (3)', 'brand-new (1)', 'มอนสเตอร์ (4)',
+  ]);
+  await userEvent.selectOptions(select, 'brand-new');
+  await waitFor(() => expect(asked).toEqual(['item', 'brand-new']));
 });
 
 test('ค้นหาไม่พบ', async () => {

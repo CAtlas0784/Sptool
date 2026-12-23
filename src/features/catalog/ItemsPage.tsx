@@ -9,7 +9,7 @@ import styles from './catalog.module.css';
 import { CatalogBrowser } from './CatalogBrowser';
 import { CatalogCard } from './CatalogCard';
 
-// สัญญายังไม่มี endpoint บอกรายการหมวด ใช้เฉพาะสองหมวดที่ปรากฏในสัญญา
+// ตัวเลือกของช่องใส่ ID เอง ซึ่งใช้เฉพาะตอนไม่มีรายการหมวดจาก PS
 const TYPES: [string, ...string[]] = ['material', 'currency'];
 const LOCAL_TYPES: [string, ...string[]] = ['item', 'monster'];
 
@@ -77,7 +77,7 @@ export function ItemsPage() {
     <main className={styles.layout}>
       <h1 className="visually-hidden">{t('navItems')}</h1>
       <section>
-        <CatalogBrowser types={TYPES} localTypes={LOCAL_TYPES} renderItem={(item) => <ItemCard item={item} />} whenMissing={<AddById />} />
+        <CatalogBrowser localTypes={LOCAL_TYPES} renderItem={(item) => <ItemCard item={item} />} whenMissing={<AddById />} />
       </section>
       <aside className={styles.aside}><Cart /></aside>
       <CartSheet />

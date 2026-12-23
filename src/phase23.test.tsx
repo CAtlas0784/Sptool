@@ -37,7 +37,7 @@ const upload = async (content: unknown) =>
 
 test('PS ไม่มี catalog: ใส่ ID เองแล้วเสกได้', async () => {
   server.use(
-    http.get('*/sptool/v1/catalog/:type', () =>
+    http.get('*/sptool/v1/catalog', () =>
       HttpResponse.json({ ok: false, requestId: 'r', error: { code: 'NOT_FOUND', message: 'x' } }, { status: 404 }),
     ),
   );

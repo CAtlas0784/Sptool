@@ -1,6 +1,6 @@
 # API ที่เว็บต้องการจาก PS
 
-ฝั่ง PS เป็นเจ้าของสัญญา ไฟล์นี้คือรูปแบบที่หน้าเว็บใช้กับ mock อยู่ตอนนี้ **PS ยังไม่ได้ทำ**
+ฝั่ง PS เป็นเจ้าของสัญญา ไฟล์นี้คือรูปแบบที่หน้าเว็บใช้กับ mock อยู่ตอนนี้ **PS ทำแล้วเฉพาะ catalog แบบอ่านอย่างเดียว**
 ออกแบบจาก `RoleState`, `CharacterState`, `MotiveState` และ `EquipmentState` ใน repo PS
 schema จริงอยู่ที่ `src/api/schemas.ts` ตัวอย่างการทำงานอยู่ที่ `src/mocks/profileHandlers.ts`
 
@@ -9,7 +9,7 @@ schema จริงอยู่ที่ `src/api/schemas.ts` ตัวอย่
 
 | ลำดับแนะนำ | ความสามารถ | ชื่อใน `features` | Route | โค้ดใน PS ที่ใช้ต่อได้ |
 |---|---|---|---|---|
-| 1 | ค้นไอเทมและตัวละคร | `catalog` | `GET /catalog/{type}` | `Gameplay.FindItem` |
+| 1 (เสร็จ) | ค้นไอเทมและตัวละคร | `catalog` | `GET /catalog/{type}` | `Gameplay.FindItem` |
 | 2 | คำสั่ง GM | `commands` | `GET /commands`, `POST /players/{uid}/commands` | `ReqGmAsync` |
 | 3 | ตั้งจำนวนของ | `inventory-edit` | `PATCH /players/{uid}/inventory` | `AddItem`, `NotifyItemsAsync` |
 | 4 | ตัวละคร | `characters` | `GET POST PATCH /players/{uid}/characters` | `GrantCharacterAsync`, คำสั่ง `level` |
@@ -33,10 +33,10 @@ schema จริงอยู่ที่ `src/api/schemas.ts` ตัวอย่
 
 ข้อมูลที่ใช้สร้างได้จากไฟล์เกม 1.0.67.8: `c_itemuitable` (ชื่อ, ไอคอน), `p_itemtable` (`HoldLimit`), `c_characterclienttable`
 
-สองเรื่องที่ PS ต้องตัดสิน:
+`GET /catalog` ตอบ `{ "gameVersion": "...", "types": [{ "type": "material", "count": 787 }] }` เว็บใช้เป็นตัวเลือกหมวด
+`type` = `item` คือทุกไอเทม ใช้ค้นได้แต่ไม่อยู่ในรายชื่อ หมวดใหม่ที่เว็บยังไม่มีคำแปลจะแสดงตามชื่อ `type`
 
-- **ชื่อหมวด (`type`)**: ตอนนี้มีแค่ `material` ที่ยืนยันแล้ว ไอเทมอื่น PS ตอบ `UNKNOWN` ใน `p_itemtable` มี `ShowType` 44 ค่าแต่ยังไม่รู้ความหมาย กำหนดแล้วแจ้งรายชื่อ `type` ทั้งหมดให้ฝั่งเว็บ
-- **ไอเทมที่เสกได้**: `GrantService.SupportedItems` มีชิ้นเดียวคือ `11201002` เมื่อเปิด catalog ให้ขยายส่วนนี้ด้วย และตั้ง `enabled: false` ให้ชิ้นที่ยังเสกไม่ได้
+**ยังเหลือ:** `GrantService.SupportedItems` มีชิ้นเดียวคือ `11201002` ขยายได้หลังยืนยันใน client ชิ้นที่ยังเสกไม่ได้ให้ `enabled: false` เหมือนตอนนี้
 
 ## ตัวละคร
 

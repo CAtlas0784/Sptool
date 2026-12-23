@@ -42,6 +42,15 @@ export function createHandlers({ hasCatalog = true } = {}) {
       HttpResponse.json(ok(mockPlayers.map(({ uid, name, online }) => ({ uid, name, online })))),
     ),
 
+    http.get(`${BASE}/catalog`, ({ request }) => {
+      const error = denied(request);
+      if (error) return error;
+      if (!hasCatalog) return fail(404, 'NOT_FOUND', 'MOCK: ไม่มี route นี้');
+      const counts = new Map<string, number>();
+      for (const { type } of mockCatalog) counts.set(type, (counts.get(type) ?? 0) + 1);
+      return HttpResponse.json(ok({ gameVersion: 'MOCK', types: [...counts].map(([type, count]) => ({ type, count })) }));
+    }),
+
     http.get(`${BASE}/catalog/:type`, ({ request, params }) => {
       const error = denied(request);
       if (error) return error;
@@ -51,7 +60,7 @@ export function createHandlers({ hasCatalog = true } = {}) {
       const page = Number(search.get('page') ?? 1);
       const found = mockCatalog.filter(
         (item) =>
-          item.type === params.type &&
+          (params.type === 'item' ? item.type !== 'character' : item.type === params.type) &&
           [String(item.id), item.name?.th, item.name?.en].some((text) => text?.toLowerCase().includes(q)),
       );
       return HttpResponse.json(

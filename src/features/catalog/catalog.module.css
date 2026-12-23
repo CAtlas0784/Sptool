@@ -37,7 +37,7 @@
 .byId { display: flex; flex-direction: column; gap: 0.75rem; }
 .byId button { flex: none; }
 @media (max-width: 480px) {
-  .byId .toolbar { flex-wrap: wrap; }
-  .byId .toolbar input { flex-basis: 100%; }
-  .byId .toolbar select, .byId .toolbar button { flex: 1; }
+  .toolbar { flex-wrap: wrap; }
+  .toolbar input { flex-basis: 100%; }
+  .toolbar select, .toolbar button { flex: 1; }
 }

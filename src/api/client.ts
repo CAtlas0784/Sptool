@@ -3,6 +3,7 @@ import { ApiError, ContractError, NetworkError } from './errors';
 import {
   accountSchema,
   catalogPageSchema,
+  catalogTypesSchema,
   commandReplySchema,
   commandsSchema,
   failSchema,
@@ -97,6 +98,9 @@ export const api = {
 
   players: (session: Session, signal?: AbortSignal) =>
     request(session, '/players', z.array(playerSchema), { signal: signal ?? null }),
+
+  catalogTypes: (session: Session, signal?: AbortSignal) =>
+    request(session, '/catalog', catalogTypesSchema, { signal: signal ?? null }),
 
   catalog: (session: Session, query: { type: string; q: string; page: number }, signal?: AbortSignal) => {
     const params = new URLSearchParams({ q: query.q, page: String(query.page) });

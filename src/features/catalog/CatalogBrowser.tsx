@@ -13,8 +13,12 @@ import { useDebounced } from './useDebounced';
 
 const LOCAL_PAGE_SIZE = 48;
 
+/** ทุกไอเทมไม่แยกหมวด PS รู้จักคำนี้แต่ไม่ได้อยู่ในรายชื่อหมวด */
+const ALL_ITEMS = 'item';
+
 type Props = {
-  types: [string, ...string[]];
+  /** ใช้เฉพาะหมวดเหล่านี้ ถ้าไม่ระบุ ให้เลือกจากทุกหมวดที่ PS มี ยกเว้นตัวละครซึ่งมีหน้าของตัวเอง */
+  types?: [string, ...string[]];
   /** หมวดที่ใช้เมื่อค้นจากไฟล์เกมในเครื่อง */
   localTypes: [string, ...string[]];
   renderItem: (item: CatalogItem) => ReactNode;
@@ -26,22 +30,25 @@ export function CatalogBrowser({ types, localTypes, renderItem, whenMissing }: P
   const { t } = useI18n();
   const { session, needsToken } = useSession();
   const localItems = useLocalCatalog();
-  const [chosen, setType] = useState(types[0]);
+  const [chosen, setType] = useState(types?.[0] ?? ALL_ITEMS);
   const [text, setText] = useState('');
   const [page, setPage] = useState(1);
   const q = useDebounced(text.trim(), 250);
-  // key เดียวกับหน้าแรกของรายการปกติ จึงไม่ยิงคำขอเพิ่ม แต่ยังรู้ว่า PS ไม่มี route นี้แม้คำค้นจะเปลี่ยน
-  const first = useQuery({
+  // PS ที่ยังไม่มี catalog ตอบ NOT_FOUND ที่ route นี้
+  const index = useQuery({
     enabled: !needsToken,
-    queryKey: ['catalog', session.baseUrl, types[0], '', 1],
-    queryFn: ({ signal }) => api.catalog(session, { type: types[0], q: '', page: 1 }, signal),
+    queryKey: ['catalog-types', session.baseUrl],
+    queryFn: ({ signal }) => api.catalogTypes(session, signal),
   });
-  const missing = !needsToken && first.error instanceof ApiError && first.error.code === 'NOT_FOUND';
+  const missing = !needsToken && index.error instanceof ApiError && index.error.code === 'NOT_FOUND';
   const local = missing && localItems.length > 0;
-  const options = local ? localTypes : types;
-  const type = options.includes(chosen) ? chosen : options[0];
+  const counts = new Map(local ? [] : index.data?.types.map((entry) => [entry.type, entry.count]));
+  const categories = [...counts.keys()].filter((value) => value !== 'character' && value !== 'monster');
+  if (categories.length) counts.set(ALL_ITEMS, categories.reduce((sum, value) => sum + (counts.get(value) ?? 0), 0));
+  const options = local ? localTypes : types ?? [ALL_ITEMS, ...categories, ...(counts.has('monster') ? ['monster'] : [])];
+  const type = options.includes(chosen) ? chosen : options[0] ?? ALL_ITEMS;
   const catalog = useQuery({
-    enabled: !needsToken && !missing,
+    enabled: !needsToken && !missing && index.data !== undefined,
     queryKey: ['catalog', session.baseUrl, type, q, page],
     queryFn: ({ signal }) => api.catalog(session, { type, q, page }, signal),
     placeholderData: keepPreviousData,
@@ -53,6 +60,8 @@ export function CatalogBrowser({ types, localTypes, renderItem, whenMissing }: P
   const data = local
     ? { items: found.slice((page - 1) * LOCAL_PAGE_SIZE, page * LOCAL_PAGE_SIZE), pageSize: LOCAL_PAGE_SIZE, total: found.length }
     : catalog.data;
+  const current = index.data ? catalog : index;
+  const failed = !needsToken && !missing && current.isError ? current : null;
   const pages = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1;
   return (
     <>
@@ -66,20 +75,24 @@ export function CatalogBrowser({ types, localTypes, renderItem, whenMissing }: P
         />
         {options.length > 1 && (
           <select value={type} onChange={(event) => { setType(event.target.value); setPage(1); }} aria-label={t('category')}>
-            {options.map((value) => <option key={value} value={value}>{typeName(value, t)}</option>)}
+            {options.map((value) => (
+              <option key={value} value={value}>
+                {typeName(value, t)}{counts.has(value) && ` (${counts.get(value)?.toLocaleString()})`}
+              </option>
+            ))}
           </select>
         )}
       </div>
       {needsToken && <NeedsToken />}
       {local && <p className={styles.count}>{t('localCatalog')}</p>}
-      {catalog.isLoading && <p role="status" className="notice">{t('loading')}</p>}
-      {catalog.isError && !needsToken && !missing && (
+      {(index.isLoading || catalog.isLoading) && <p role="status" className="notice">{t('loading')}</p>}
+      {failed && (
         <div role="alert" className="notice">
-          <p className="error">{errorText(catalog.error, t)}</p>
-          <button type="button" onClick={() => catalog.refetch()}>{t('retry')}</button>
+          <p className="error">{errorText(failed.error, t)}</p>
+          <button type="button" onClick={() => failed.refetch()}>{t('retry')}</button>
         </div>
       )}
-      {data && !needsToken && !(catalog.isError && !local) && (
+      {data && !needsToken && !failed && (
         <>
           <p role="status" className={styles.count}>{t('resultCount', { count: data.total.toLocaleString() })}</p>
           {data.items.length === 0 ? (
