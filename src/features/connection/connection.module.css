@@ -10,3 +10,4 @@
 .manual summary + label { margin-top: 0; }
 .manual button { min-height: 48px; margin-top: 1.25rem; }
 .mock { margin-top: 1rem; }
+.form > [role='alert'] { white-space: pre-line; }

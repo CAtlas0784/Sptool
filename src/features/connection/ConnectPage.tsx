@@ -42,7 +42,7 @@ export function ConnectPage() {
   const explain = (error: unknown) => {
     const text = errorText(error, t);
     if (!(error instanceof NetworkError) || !hosted()) return text;
-    return window.location.origin === PS_SITE ? `${text} ${t('localAccessHint')}` : t('error_ORIGIN_NOT_ALLOWED');
+    return window.location.origin === PS_SITE ? `${text}\n${t('localAccessHint')}` : t('error_ORIGIN_NOT_ALLOWED');
   };
 
   const pair = () => {
