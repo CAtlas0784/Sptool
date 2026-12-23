@@ -5,7 +5,7 @@ import type { GrantItem, Inventory } from '../../api/schemas';
 import { ItemImage } from '../../components/ItemImage';
 import { numberProblem } from '../../components/NumberField';
 import { itemName, typeName, useI18n } from '../../i18n/i18n';
-import { localGroup, matches, useLocalCatalog } from '../catalog/localCatalog';
+import { inCategory, matches, useLocalCatalog } from '../catalog/localCatalog';
 import { useSession, useStatus } from '../connection/session';
 import { lineKey } from '../grants/cartLines';
 import { CommandResult, usePlayerCommand } from '../players/command';
@@ -16,7 +16,7 @@ function InventoryTable({ uid, inventory: { items } }: { uid: string; inventory:
   const { t, lang } = useI18n();
   const canEdit = useStatus().data?.features.includes('inventory-edit');
   // PS ยังไม่ส่งชื่อมา จึงเติมจากไฟล์เกมในเครื่องถ้ามี
-  const local = new Map(useLocalCatalog().filter((item) => localGroup(item) === 'item').map((item) => [item.id, item.name]));
+  const local = new Map(useLocalCatalog().filter((item) => inCategory(item, 'item')).map((item) => [item.id, item.name]));
   const [text, setText] = useState('');
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const command = usePlayerCommand(uid, (session, items: GrantItem[]) => api.setInventory(session, uid, items));

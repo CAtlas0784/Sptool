@@ -19,7 +19,7 @@ import { TeamsPage } from './features/teams/TeamsPage';
 import { I18nProvider, useI18n } from './i18n/i18n';
 import type { MessageKey } from './i18n/messages';
 import { mockEnabled } from './mocks/enabled';
-import { WorkspaceProvider } from './workspace/WorkspaceProvider';
+import { useWorkspace, WorkspaceProvider } from './workspace/WorkspaceProvider';
 
 type Page = { path: string; label: MessageKey; /** หน้าที่อ่านจาก PS แสดงเฉพาะเมื่อ PS ต่ออยู่และมีฟีเจอร์นี้ */ feature?: string };
 
@@ -40,6 +40,17 @@ const MENU: { label: MessageKey; pages: [Page, ...Page[]] }[] = [
   },
   { label: 'navBackup', pages: [{ path: '/backup', label: 'navBackup' }] },
 ];
+
+function Footer() {
+  const { t, lang } = useI18n();
+  const { manifest } = useWorkspace().game;
+  return (
+    <p className={styles.footer}>
+      <span>{t('unofficial')}</span>
+      {manifest && <span>{t('gameData', { version: manifest.game.version, date: new Date(manifest.updatedAt).toLocaleDateString(lang, { dateStyle: 'medium' }) })}</span>}
+    </p>
+  );
+}
 
 function Shell() {
   const { t, toggle } = useI18n();
@@ -87,7 +98,7 @@ function Shell() {
         </nav>
       )}
       <Outlet />
-      {!overlay && <p className={styles.footer}>{t('unofficial')}</p>}
+      {!overlay && <Footer />}
     </div>
   );
 }

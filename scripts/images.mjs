@@ -1,4 +1,4 @@
-// ดึงรูปเกมจาก repo private มาไว้ใน .images ใช้สิทธิ์ git ของเครื่อง ไม่มี token อยู่ในเว็บ
+// ดึงรูปและข้อมูลเกมมาไว้ใน .images รันซ้ำเพื่ออัปเดต
 import { spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 

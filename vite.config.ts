@@ -24,7 +24,7 @@ const withToken = (target: string, tokenFile: string | undefined): ProxyOptions 
 });
 
 const IMAGE_FOLDERS = ['item', 'character', 'monster', 'bust', 'full', 'motive', 'element'];
-const DATA_FILES = ['catalog.json', 'characters.json', 'gear.json'];
+const DATA_FILES = ['manifest.json', 'catalog.json', 'characters.json', 'gear.json'];
 const IMAGE_PATH = new RegExp(`^/((?:${IMAGE_FOLDERS.join('|')})/\\w+\\.webp|${DATA_FILES.map((name) => name.replace('.', '\\.')).join('|')})$`);
 
 /** รูปเกมอยู่นอก repo: dev server อ่านจากโฟลเดอร์ ส่วน build คัดลอกเฉพาะที่เว็บใช้ */
@@ -33,7 +33,7 @@ const itemImages = (directory: string): Plugin => ({
   configureServer: (server) => {
     server.middlewares.use('/item-images', (request, response) => {
       // รับเฉพาะชื่อที่รู้จัก จึงอ่านไฟล์นอกโฟลเดอร์ไม่ได้
-      const name = IMAGE_PATH.exec(request.url ?? '')?.[1];
+      const name = IMAGE_PATH.exec(request.url?.split('?')[0] ?? '')?.[1];
       const file = join(directory, name ?? '');
       if (!name || !statSync(file, { throwIfNoEntry: false })?.isFile()) {
         response.statusCode = 404;

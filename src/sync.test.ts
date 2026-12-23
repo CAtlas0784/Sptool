@@ -1,6 +1,8 @@
 import { expect, test } from 'vitest';
 import type { Profile } from './api/schemas';
+import { inCategory, localCategories } from './features/catalog/localCatalog';
 import { changesOf, fromProfile, planSync } from './features/sync/plan';
+import { autoBuild, maxOut } from './workspace/autoBuild';
 import { breakFor } from './workspace/breakLevel';
 import { bestPiece, choicesFor, recommended, statsOf, type CharacterMeta, type Gear } from './workspace/game';
 import { buildOf, emptyWorkspace, withBuild, withTeam, type Workspace } from './workspace/workspace';
@@ -88,12 +90,13 @@ const gear: Gear = {
   },
   sets: {}, stats: { ATK_Multi: { th: 'ก', en: 'ATK %' } }, motives: {}, refineScale: { 3: [10000, 12500] },
 };
-const meta: CharacterMeta = { element: null, records: [19], suits: [1, 2], talents: {} };
+const meta: CharacterMeta = { element: null, records: [19], suits: [1, 2], talents: {}, build: { suit: 1, record: 19, motive: 7 } };
 
-test('ชุดแนะนำใช้อันดับแรกของเกม ชิ้นเลเวลสูงสุดก่อนแล้วค่อยความหายาก ไม่มีข้อมูลก็ไม่เดา', () => {
-  expect(recommended(gear, meta)).toEqual([102, 201, 301, 401, 501]);
+test('บิลด์อัตโนมัติ: ชิ้นเลเวลสูงสุดก่อนแล้วค่อยความหายาก ไม่มีข้อมูลก็ไม่เดา', () => {
+  expect(recommended(gear, meta)).toEqual({ pieces: [102, 201, 301, 401, 501], motive: 7 });
   expect(recommended(gear, undefined)).toBeNull();
-  expect(recommended(gear, { ...meta, suits: [] })).toBeNull();
+  expect(recommended(gear, { ...meta, build: null })).toBeNull();
+  expect(recommended(gear, { ...meta, build: { suit: null, record: 19, motive: null } })).toEqual({ pieces: [501], motive: null });
   expect(bestPiece(gear, 1, 9)).toBeNull();
   expect(choicesFor(gear, 1, { ...meta, suits: [2, 1] })).toEqual([112, 102]);
 });
@@ -111,4 +114,24 @@ test('ขั้นทะลุตามเลเวล: ไม่เปลี่
   expect(breakFor(5, 6, 6)).toBe(0);
   expect(breakFor(80, 0, 3)).toBeNull();
   expect(breakFor(999, 0, null)).toBeNull();
+});
+
+test('หมวดจากไฟล์เกม: ทุกไอเทมไม่นับตัวละครกับมอนสเตอร์', () => {
+  const item = (id: number, type: string) => ({ id, type, name: null, stackable: true, maxStack: null, enabled: true });
+  const items = [item(1, 'material'), item(2, 'material'), item(3, 'book'), item(4, 'character'), item(5, 'monster')];
+  expect(Object.fromEntries(localCategories(items))).toEqual({ item: 3, material: 2, book: 1, monster: 1 });
+  expect(items.filter((entry) => inCategory(entry, 'item')).map(({ id }) => id)).toEqual([1, 2, 3]);
+});
+
+test('จัดบิลด์: เก็บขั้นขัดเกลาของชิ้นเดิม เปลี่ยน Motive เฉพาะเมื่อต่างใบ และใส่ซ้ำไม่นับว่าแก้', () => {
+  const worn = { ...buildOf(start, 1001), motive: { id: 7, level: 50, breakLevel: 3, refine: 2 }, equipment: [{ id: 501, refineLevels: [4, 0] }, { id: 999 }] };
+  const next = autoBuild(gear, meta, worn);
+  expect(next?.motive).toEqual(worn.motive);
+  expect(next?.equipment).toEqual([{ id: 999 }, { id: 102 }, { id: 201 }, { id: 301 }, { id: 401 }, { id: 501, refineLevels: [4, 0] }]);
+  if (!next) throw new Error('no build');
+  expect(autoBuild(gear, meta, next)).toBe(next);
+  expect(autoBuild(gear, meta, { ...next, motive: null })?.motive).toEqual({ id: 7, level: 1, breakLevel: 0, refine: 1 });
+  expect(autoBuild(gear, undefined, next)).toBeNull();
+  expect(maxOut(gear, { ...meta, talents: { 1: 9 } }, next)).toMatchObject({ level: 80, talents: { 1: 9 }, motive: { level: 80, refine: 5 } });
+  expect(maxOut(gear, meta, next).equipment.at(-1)).toEqual({ id: 501, refineLevels: [5, 5] });
 });

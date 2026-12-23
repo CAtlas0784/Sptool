@@ -9,8 +9,9 @@ import { LiveNumber, useLiveNumber } from '../../components/LiveNumber';
 import { Picker } from '../../components/Picker';
 import { itemName, useI18n } from '../../i18n/i18n';
 import type { MessageKey } from '../../i18n/messages';
+import { autoBuild, maxOut, refineLevelsOf, wear } from '../../workspace/autoBuild';
 import { breakFor } from '../../workspace/breakLevel';
-import { choicesFor, recommended, refineSlots, SLOTS, statsOf } from '../../workspace/game';
+import { choicesFor, recommended, SLOTS, statsOf } from '../../workspace/game';
 import { useWorkspace } from '../../workspace/WorkspaceProvider';
 import { buildOf, LIMITS, withBuild, type Build, type Piece } from '../../workspace/workspace';
 import styles from './build.module.css';
@@ -114,7 +115,7 @@ function Editor({ build }: { build: Build }) {
   const slotOf = (piece: Piece) => gear.items[piece.id]?.slot;
   const editPiece = (id: number, change: Partial<Piece>) =>
     edit({ equipment: build.equipment.map((piece) => (piece.id === id ? { ...piece, ...change } : piece)) });
-  const refineOf = (piece: Piece) => Array.from({ length: refineSlots(gear, piece.id) }, (_, index) => piece.refineLevels?.[index] ?? 0);
+  const refineOf = (piece: Piece) => refineLevelsOf(gear, piece);
 
   const name = itemName(game.named(build.id, 'character'), lang);
   const { motive } = build;
@@ -135,32 +136,20 @@ function Editor({ build }: { build: Build }) {
   const [mainSet] = [...counts].sort((a, b) => b[1] - a[1]);
   const motiveIds = Object.keys(gear.motives).map(Number).filter((id) => meta?.identity == null || gear.motives[id] === meta.identity)
     // หลักที่สี่ของ ID คือความหายาก ใช้แค่เรียงให้ใบหายากขึ้นก่อน
-    .sort((a, b) => Math.trunc(b / 10_000) - Math.trunc(a / 10_000) || a - b);
+    .sort((a, b) => Number(b === meta?.build?.motive) - Number(a === meta?.build?.motive) || Math.trunc(b / 10_000) - Math.trunc(a / 10_000) || a - b);
+  const auto = recommended(gear, meta);
   const team = [...workspace.teams]
     .sort((a, b) => Number(b.id === workspace.activeTeamId) - Number(a.id === workspace.activeTeamId))
     .find(({ characterIds }) => characterIds.includes(build.id));
 
-  const wear = (ids: number[]) =>
-    // ชิ้นเดิมที่ตรงกันเก็บขั้นขัดเกลาไว้
-    [...build.equipment.filter((piece) => slotOf(piece) === undefined), ...ids.map((id): Piece => build.equipment.find((piece) => piece.id === id) ?? { id })];
-  const autoGear = () => {
-    const ids = recommended(gear, meta);
-    if (!ids) return setAdvice('recommendNone');
-    const same = ids.every((id) => build.equipment.some((piece) => piece.id === id));
-    if (!same) edit({ equipment: wear(ids) });
-    setAdvice(same ? 'recommendSame' : 'recommendDone');
+  const wearBuild = () => {
+    const next = autoBuild(gear, meta, build);
+    if (next && next !== build) edit(next);
+    setAdvice(next === null ? 'recommendNone' : next === build ? 'recommendSame' : 'recommendDone');
   };
-  const maxOut = () =>
-    edit({
-      level: LIMITS.level,
-      breakLevel: LIMITS.breakLevel,
-      talents: { ...build.talents, ...Object.fromEntries(talents.map(({ node, max }) => [node, max])) },
-      motive: motive && { ...motive, level: LIMITS.motiveLevel, breakLevel: LIMITS.motiveBreakLevel, refine: LIMITS.motiveRefine },
-      equipment: build.equipment.map((piece) => ({ ...piece, refineLevels: refineOf(piece).map(() => LIMITS.equipmentRefine) })),
-    });
   const pickPiece = (id: number | null) => {
     const others = slots.flatMap((piece, index) => (piece && index !== slot - 1 ? [piece.id] : []));
-    edit({ equipment: wear(id === null ? others : [...others, id]) });
+    edit({ equipment: wear(gear, build, id === null ? others : [...others, id]) });
     setPicking(null);
   };
 
@@ -277,8 +266,8 @@ function Editor({ build }: { build: Build }) {
         <div className={styles.footer}>
           <p role="status" className={styles.result}>{advice && t(advice)}</p>
           <div className={styles.actions}>
-            <button type="button" onClick={autoGear}>{t('useRecommended')}</button>
-            <button type="button" onClick={maxOut}>{t('maxOut')}</button>
+            <button type="button" onClick={wearBuild}>{t('useRecommended')}</button>
+            <button type="button" onClick={() => edit(maxOut(gear, meta, build))}>{t('maxOut')}</button>
             <Link to="/sync" className={styles.save}>
               <strong>{t('syncButton')}</strong>
               <span>{t('savedHere')}</span>
@@ -292,7 +281,7 @@ function Editor({ build }: { build: Build }) {
           {motive && <button type="button" onClick={() => { edit({ motive: null }); setPicking(null); }}>{t('takeOff')}</button>}
           <ChoiceList
             type="motive"
-            choices={motiveIds.map((id) => ({ id, note: '' }))}
+            choices={motiveIds.map((id) => ({ id, note: id === auto?.motive ? t('signature') : '' }))}
             chosen={motive?.id}
             onPick={(id) => { if (id !== motive?.id) edit({ motive: { id, level: 1, breakLevel: 0, refine: 1 } }); setPicking(null); }}
           />
@@ -303,7 +292,7 @@ function Editor({ build }: { build: Build }) {
           {selected && <button type="button" onClick={() => pickPiece(null)}>{t('takeOff')}</button>}
           <ChoiceList
             type="equipment"
-            choices={choicesFor(gear, slot, meta).map((id) => ({ id, note: [setLabel(id), recommended(gear, meta)?.includes(id) && t('gamePick')].filter(Boolean).join(', ') }))}
+            choices={choicesFor(gear, slot, meta).map((id) => ({ id, note: [setLabel(id), auto?.pieces.includes(id) && t('gamePick')].filter(Boolean).join(', ') }))}
             chosen={selected?.id}
             onPick={pickPiece}
           />

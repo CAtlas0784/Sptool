@@ -9,5 +9,6 @@ export const images = {
   item: (id: number) => file(`item/${id}.webp`),
   monster: (id: number) => file(`monster/${id}.webp`),
   element: (name: string) => file(`element/${name}.webp`),
-  data: (name: 'catalog' | 'characters' | 'gear') => file(`${name}.json`),
+  /** hash มาจาก manifest ไฟล์เปลี่ยนเมื่อไรเบราว์เซอร์จึงโหลดใหม่เมื่อนั้น */
+  data: (name: 'manifest' | 'catalog' | 'characters' | 'gear', hash?: string) => file(`${name}.json${hash ? `?v=${hash}` : ''}`),
 };

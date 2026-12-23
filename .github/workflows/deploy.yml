@@ -2,13 +2,15 @@ name: Deploy
 
 # Gitea เป็นต้นฉบับ GitHub เป็นสำเนา ไฟล์นี้จึงไม่ commit อะไรกลับ และทำงานเฉพาะบน GitHub
 #
-# ค่าที่ตั้งใน Settings > Secrets and variables > Actions (ไม่ตั้งก็ผ่าน แค่ข้ามส่วนนั้น)
-#   IMAGES_DEPLOY_KEY                              deploy key แบบอ่านอย่างเดียวของ repo รูป
-#                                                  ตั้งแล้วรูปเกมจะเปิดดูได้จากเว็บที่ deploy
-#   VERCEL_TOKEN, VERCEL_ORG_ID, VERCEL_PROJECT_ID สำหรับ Vercel
+# รูปและข้อมูลเกมมาจาก repo สาธารณะ Argent-evidence/evidence ซึ่งอัปเดตตัวเองทุกวันตอน 03:17 UTC
+# งานรายวันด้านล่างจึงขึ้นเว็บใหม่หลังจากนั้นหนึ่งชั่วโมง ตัวละครและบิลด์ใหม่จะขึ้นเองโดยไม่ต้องแก้โค้ด
+#
+# ไม่บังคับ: VERCEL_TOKEN, VERCEL_ORG_ID, VERCEL_PROJECT_ID ใน Settings > Secrets สำหรับ Vercel
 on:
   push:
     branches: [main]
+  schedule:
+    - cron: '17 4 * * *'
   workflow_dispatch:
 
 permissions:
@@ -38,8 +40,6 @@ jobs:
   pages-build:
     needs: check
     runs-on: ubuntu-latest
-    env:
-      IMAGES_DEPLOY_KEY: ${{ secrets.IMAGES_DEPLOY_KEY }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -47,12 +47,9 @@ jobs:
           node-version: 24
           cache: npm
       - name: Get the game images
-        if: env.IMAGES_DEPLOY_KEY != ''
         uses: actions/checkout@v7
         with:
           repository: ${{ env.IMAGE_REPO }}
-          ssh-key: ${{ secrets.IMAGES_DEPLOY_KEY }}
-          persist-credentials: false
           path: .images
           sparse-checkout: |
             /*
@@ -86,6 +83,8 @@ jobs:
   # ใช้เมื่อไม่ได้ต่อ repo นี้กับ Vercel โดยตรง ถ้าต่อไว้แล้ว Vercel จะ build เองทุก push ไม่ต้องตั้ง secret
   vercel:
     needs: check
+    # Vercel ยืมรูปและข้อมูลจาก GitHub Pages จึงไม่ต้อง build ใหม่ทุกวัน
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     env:
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}

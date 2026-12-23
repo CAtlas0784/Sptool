@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { itemName, useI18n } from '../../i18n/i18n';
+import type { MessageKey } from '../../i18n/messages';
+import { autoBuild, maxOut } from '../../workspace/autoBuild';
 import { useWorkspace } from '../../workspace/WorkspaceProvider';
-import { buildOf, LIMITS, withBuild } from '../../workspace/workspace';
+import { buildOf, withBuild, type Build } from '../../workspace/workspace';
 import { CatalogCard } from '../catalog/CatalogCard';
 import styles from './characters.module.css';
 import { useFavorites } from './favorites';
@@ -21,21 +23,23 @@ export function CharactersPage() {
     .filter(({ id, name }) => [String(id), name?.th, name?.en].some((value) => value?.toLowerCase().includes(q)))
     .sort((a, b) => Number(favorites.includes(b.id)) - Number(favorites.includes(a.id)));
 
-  const maxAll = () => {
-    if (!window.confirm(t('maxAllConfirm', { count: game.characterIds.length }))) return;
-    update((all) =>
-      game.characterIds.reduce((next, id) => {
-        return withBuild(next, { ...buildOf(next, id), level: LIMITS.level, breakLevel: LIMITS.breakLevel, talents: { ...game.metas[id]?.talents } });
-      }, all),
-    );
+  const count = game.characterIds.length;
+  const editAll = (question: MessageKey, change: (build: Build) => Build) => {
+    if (!window.confirm(t(question, { count }))) return;
+    update((all) => game.characterIds.reduce((next, id) => {
+      const build = buildOf(next, id);
+      const changed = change(build);
+      return changed === build ? next : withBuild(next, changed);
+    }, all));
   };
 
   return (
     <main className="page">
-      <h1>{t('allCharacters', { count: game.characterIds.length })}</h1>
+      <h1>{t('allCharacters', { count })}</h1>
       <div className={styles.tools}>
         <input type="search" value={text} onChange={(event) => setText(event.target.value)} placeholder={t('search')} aria-label={t('search')} />
-        <button type="button" onClick={maxAll}>{t('maxAll')}</button>
+        <button type="button" onClick={() => editAll('autoAllConfirm', (build) => autoBuild(game.gear, game.metas[build.id], build) ?? build)}>{t('autoAll')}</button>
+        <button type="button" onClick={() => editAll('maxAllConfirm', (build) => maxOut(game.gear, game.metas[build.id], build))}>{t('maxAll')}</button>
         <Link to="/characters" className="button">{t('backToBoard')}</Link>
       </div>
       {shown.length === 0 && <p className="notice">{t('noResults', { q: text.trim() })}</p>}

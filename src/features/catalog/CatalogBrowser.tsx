@@ -8,7 +8,7 @@ import { NeedsToken } from '../connection/NeedsToken';
 import { useSession } from '../connection/session';
 import { lineKey } from '../grants/cartLines';
 import styles from './catalog.module.css';
-import { localGroup, matches, useLocalCatalog } from './localCatalog';
+import { inCategory, localCategories, matches, useLocalCatalog } from './localCatalog';
 import { useDebounced } from './useDebounced';
 
 const LOCAL_PAGE_SIZE = 48;
@@ -19,14 +19,12 @@ const ALL_ITEMS = 'item';
 type Props = {
   /** ใช้เฉพาะหมวดเหล่านี้ ถ้าไม่ระบุ ให้เลือกจากทุกหมวดที่ PS มี ยกเว้นตัวละครซึ่งมีหน้าของตัวเอง */
   types?: [string, ...string[]];
-  /** หมวดที่ใช้เมื่อค้นจากไฟล์เกมในเครื่อง */
-  localTypes: [string, ...string[]];
   renderItem: (item: CatalogItem) => ReactNode;
   /** แสดงเมื่อ PS ยังไม่มี route catalog */
   whenMissing?: ReactNode;
 };
 
-export function CatalogBrowser({ types, localTypes, renderItem, whenMissing }: Props) {
+export function CatalogBrowser({ types, renderItem, whenMissing }: Props) {
   const { t } = useI18n();
   const { session, needsToken } = useSession();
   const localItems = useLocalCatalog();
@@ -43,10 +41,10 @@ export function CatalogBrowser({ types, localTypes, renderItem, whenMissing }: P
   const missing = !needsToken && index.error instanceof ApiError && index.error.code === 'NOT_FOUND';
   // ดูรายการได้เสมอ ต่อ PS เมื่อไรจึงใช้รายการของ PS
   const local = (missing || needsToken || index.isError) && localItems.length > 0;
-  const counts = new Map(local ? [] : index.data?.types.map((entry) => [entry.type, entry.count]));
-  const categories = [...counts.keys()].filter((value) => value !== 'character' && value !== 'monster');
+  const counts = local ? localCategories(localItems) : new Map(index.data?.types.map((entry) => [entry.type, entry.count]));
+  const categories = [...counts.keys()].filter((value) => value !== ALL_ITEMS && value !== 'character' && value !== 'monster');
   if (categories.length) counts.set(ALL_ITEMS, categories.reduce((sum, value) => sum + (counts.get(value) ?? 0), 0));
-  const options = local ? localTypes : types ?? [ALL_ITEMS, ...categories, ...(counts.has('monster') ? ['monster'] : [])];
+  const options = types ?? [ALL_ITEMS, ...categories, ...(counts.has('monster') ? ['monster'] : [])];
   const type = options.includes(chosen) ? chosen : options[0] ?? ALL_ITEMS;
   const catalog = useQuery({
     enabled: !needsToken && !missing && index.data !== undefined,
@@ -57,7 +55,7 @@ export function CatalogBrowser({ types, localTypes, renderItem, whenMissing }: P
 
   if (missing && !local) return whenMissing ?? <p className="notice">{t('noCatalog')}</p>;
 
-  const found = local ? localItems.filter((item) => localGroup(item) === type && matches(item, q)) : [];
+  const found = local ? localItems.filter((item) => inCategory(item, type) && matches(item, q)) : [];
   const data = local
     ? { items: found.slice((page - 1) * LOCAL_PAGE_SIZE, page * LOCAL_PAGE_SIZE), pageSize: LOCAL_PAGE_SIZE, total: found.length }
     : catalog.data;

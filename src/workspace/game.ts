@@ -1,8 +1,8 @@
 import { useQueries } from '@tanstack/react-query';
 import { z } from 'zod';
 import type { Stat } from '../api/schemas';
-import { images } from '../components/images';
 import { loadLocalCatalog } from '../features/catalog/localCatalog';
+import { fetchGameData, loadManifest } from './gameData';
 import type { Piece } from './workspace';
 
 /** ช่องอุปกรณ์ของเกม ช่องสุดท้ายคือบันทึกคดี */
@@ -19,6 +19,8 @@ const metaSchema = z.record(
     /** ลำดับที่เกมแนะนำ: เล่มของบันทึกคดี และเซ็ตของช่อง 1 ถึง 4 */
     records: z.array(z.number()),
     suits: z.array(z.number()),
+    /** บิลด์ที่ระบบเลือกไว้: ค่าที่เขียนเองก่อน แล้วค่อยใช้อันดับแรกของเกม ดู evidence/scripts */
+    build: z.object({ suit: z.number().nullable(), record: z.number().nullable(), motive: z.number().nullable() }).nullish(),
     /** เพดานของแต่ละโหนด */
     talents: z.record(z.string(), z.number()).default({}),
   }),
@@ -52,24 +54,18 @@ const NO_GEAR: Gear = { items: {}, sets: {}, stats: {}, motives: {}, refineScale
 // ไม่มีไฟล์เกมก็ยังเปิดดูและจัดทีมได้ แต่จะเห็นเป็น ID
 const FALLBACK_IDS = [1001, 1002, 1003, 1004, 1005, 1006, 1007, 1008, 1009, 1016, 1501, 1502, 1503, 1504, 1505];
 
-const load = async <T,>(name: 'characters' | 'gear', schema: z.ZodType<T>, empty: T): Promise<T> => {
-  if (!__ITEM_IMAGES__) return empty;
-  const response = await fetch(images.data(name)).catch(() => null);
-  // เว็บที่ไม่มีไฟล์อาจตอบหน้า HTML กลับมาแทน 404
-  return response?.ok ? schema.parse(await response.json()) : empty;
-};
-
-export const loadGear = () => load('gear', gearSchema, NO_GEAR);
+export const loadGear = async () => (await fetchGameData('gear', gearSchema)) ?? NO_GEAR;
 
 export type Game = ReturnType<typeof useGame>;
 
 /** ข้อมูลเกมที่ไม่ขึ้นกับผู้เล่น โหลดครั้งเดียว ไม่ต้องมี PS */
 export function useGame() {
-  const [catalog, meta, gear] = useQueries({
+  const [catalog, meta, gear, manifest] = useQueries({
     queries: [
-      { queryKey: ['local-catalog'], queryFn: () => loadLocalCatalog().catch(() => []), staleTime: Infinity },
-      { queryKey: ['game-characters'], queryFn: () => load('characters', metaSchema, NO_META).catch(() => NO_META), staleTime: Infinity },
-      { queryKey: ['game-gear'], queryFn: () => loadGear().catch(() => NO_GEAR), staleTime: Infinity },
+      { queryKey: ['local-catalog'], queryFn: loadLocalCatalog, staleTime: Infinity },
+      { queryKey: ['game-characters'], queryFn: async () => (await fetchGameData('characters', metaSchema)) ?? NO_META, staleTime: Infinity },
+      { queryKey: ['game-gear'], queryFn: loadGear, staleTime: Infinity },
+      { queryKey: ['game-manifest'], queryFn: loadManifest, staleTime: Infinity },
     ],
   });
   const metas = meta.data ?? NO_META;
@@ -80,6 +76,7 @@ export function useGame() {
     characterIds: known.length ? known.sort((a, b) => a - b) : FALLBACK_IDS,
     metas,
     gear: gear.data ?? NO_GEAR,
+    manifest: manifest.data ?? null,
     /** ชื่อจากไฟล์เกม ไม่มีชื่อให้ผู้เรียกแสดง ID */
     named: (id: number, type?: 'character') => ({
       id,
@@ -104,13 +101,15 @@ export function choicesFor(gear: Gear, slot: number, meta: CharacterMeta | undef
   return sets.sort((a, b) => rank(a) - rank(b) || a - b).flatMap((setId) => bestPiece(gear, slot, setId) ?? []);
 }
 
-/** ชุดอันดับแรกจากตาราง C_EquipmentAutoWearTable ของเกม null คือเกมไม่ได้แนะนำไว้ */
-export function recommended(gear: Gear, meta: CharacterMeta | undefined): number[] | null {
-  const [suit] = meta?.suits ?? [];
-  const [record] = meta?.records ?? [];
-  if (suit === undefined || record === undefined) return null;
-  const picks = SLOTS.flatMap((slot) => bestPiece(gear, slot, slot === RECORD ? record : suit) ?? []);
-  return picks.length ? picks : null;
+/** บิลด์อัตโนมัติของตัวละคร null คือไม่มีข้อมูล motive เป็น null ได้เมื่อเกมไม่ได้ผูกใบประจำตัวไว้ */
+export function recommended(gear: Gear, meta: CharacterMeta | undefined): { pieces: number[]; motive: number | null } | null {
+  const build = meta?.build;
+  if (!build) return null;
+  const pieces = SLOTS.flatMap((slot) => {
+    const setId = slot === RECORD ? build.record : build.suit;
+    return setId === null ? [] : bestPiece(gear, slot, setId) ?? [];
+  });
+  return pieces.length || build.motive !== null ? { pieces, motive: build.motive } : null;
 }
 
 /** จำนวนค่าย่อยที่ขัดเกลาได้ของชิ้นนี้ */

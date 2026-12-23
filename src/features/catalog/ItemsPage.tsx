@@ -11,7 +11,6 @@ import { CatalogCard } from './CatalogCard';
 
 // ตัวเลือกของช่องใส่ ID เอง ซึ่งใช้เฉพาะตอนไม่มีรายการหมวดจาก PS
 const TYPES: [string, ...string[]] = ['material', 'currency'];
-const LOCAL_TYPES: [string, ...string[]] = ['item', 'monster'];
 
 function ItemCard({ item }: { item: CatalogItem }) {
   const { t, lang } = useI18n();
@@ -77,7 +76,7 @@ export function ItemsPage() {
     <main className={styles.layout}>
       <section className={styles.cabinet}>
         <h1>{t('navItems')}</h1>
-        <CatalogBrowser localTypes={LOCAL_TYPES} renderItem={(item) => <ItemCard item={item} />} whenMissing={<AddById />} />
+        <CatalogBrowser renderItem={(item) => <ItemCard item={item} />} whenMissing={<AddById />} />
       </section>
       <aside className={`sheet ${styles.aside}`}><Cart /></aside>
       <CartSheet />
