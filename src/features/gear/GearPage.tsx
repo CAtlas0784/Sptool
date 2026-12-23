@@ -50,7 +50,7 @@ function GearForm({ uid, title, uniqueId, fields, toPatch }: {
       </div>
       <CommandResult command={command} />
       <button type="submit" className="primary" disabled={!valid || !changed.size || command.isPending}>
-        {command.isPending ? t('saving') : `${t('save')} · ${uid}`}
+        {command.isPending ? t('saving') : t('saveFor', { uid })}
       </button>
     </form>
   );
@@ -130,16 +130,19 @@ function GearView({ uid, roster }: { uid: string; roster: Roster }) {
   const item = kind === 'equipment' ? roster.equipment.find((entry) => entry.uniqueId === open) : undefined;
 
   return (
-    <div className={styles.layout} data-open={Boolean(motive ?? item)}>
+    <div className={styles.layout} data-open={motive ?? item ? 'one' : 'none'}>
       <section className={styles.list}>
+        <h1>{t('navGear')}</h1>
+        <div className={styles.tools}>
         <select value={kind} aria-label={t('category')} onChange={(event) => { setKind(event.target.value as Kind); setOpen(null); }}>
           <option value="motive">{t('motive')} ({roster.motives.length})</option>
           <option value="equipment">{t('equipment')} ({roster.equipment.length})</option>
         </select>
-        <AddGear key={kind} uid={uid} kind={kind} />
         <input type="search" value={text} onChange={(event) => setText(event.target.value)} placeholder={t('search')} aria-label={t('search')} />
+        <AddGear key={kind} uid={uid} kind={kind} />
+        </div>
         {shown.length === 0 && <p className="notice">{q ? t('noResults', { q: text.trim() }) : t('emptyCategory')}</p>}
-        <ul>
+        {shown.length > 0 && <ul className="tray">
           {shown.map((entry) => {
             const wearer = roster.characters.find(
               (character) => character.motiveId === entry.uniqueId || character.equipmentIds.includes(entry.uniqueId),
@@ -156,13 +159,13 @@ function GearView({ uid, roster }: { uid: string; roster: Roster }) {
               </li>
             );
           })}
-        </ul>
+        </ul>}
       </section>
-      <div className={styles.detail}>
-        {(motive ?? item) && <button type="button" className={styles.back} onClick={() => setOpen(null)}>← {t('backToList')}</button>}
+      <div className={`sheet ${styles.detail}`}>
+        {(motive ?? item) && <button type="button" className={styles.back} onClick={() => setOpen(null)}>{t('backToList')}</button>}
         {motive && <MotiveForm key={motive.uniqueId} uid={uid} motive={motive} limits={roster.limits} />}
         {item && <EquipmentForm key={item.uniqueId} uid={uid} item={item} limits={roster.limits} />}
-        {!motive && !item && shown.length > 0 && <p className="notice">{t('gearPick')}</p>}
+        {!motive && !item && <p className={styles.idle}>{t('gearPick')}</p>}
       </div>
     </div>
   );
@@ -174,5 +177,5 @@ function Gear({ uid }: { uid: string }) {
 
 export function GearPage() {
   const { t } = useI18n();
-  return <PlayerPage title={t('navGear')} className={styles.page}>{(uid) => <Gear uid={uid} />}</PlayerPage>;
+  return <PlayerPage title={t('navGear')} bare>{(uid) => <Gear uid={uid} />}</PlayerPage>;
 }

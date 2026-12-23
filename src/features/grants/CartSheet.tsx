@@ -11,7 +11,7 @@ function Sheet({ label, onClose }: { label: string; onClose: () => void }) {
     if (!dialog.current?.open) dialog.current?.showModal();
   }, []);
   return (
-    <dialog ref={dialog} className={styles.sheet} onClose={onClose} aria-label={label}>
+    <dialog ref={dialog} className={`sheet ${styles.sheet}`} onClose={onClose} aria-label={label}>
       <button type="button" className={styles.closeSheet} onClick={() => dialog.current?.close()}>{t('closeCart')}</button>
       <Cart />
     </dialog>
@@ -26,7 +26,7 @@ export function CartSheet() {
   const label = t('cart', { count: lines.length });
   return (
     <>
-      <button type="button" className={styles.bar} onClick={() => setOpen(true)}>
+      <button type="button" className={`sheet ${styles.bar}`} onClick={() => setOpen(true)}>
         <strong>{label}</strong>
         <span>{phase === 'unknown' ? `! ${t('unknownTitle')}` : uid ? `${t('recipient')} ${uid}` : t('recipientMissing')}</span>
       </button>

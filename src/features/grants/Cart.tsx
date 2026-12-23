@@ -36,12 +36,13 @@ function Line({ line }: { line: CartLine }) {
       </div>
       <div className={styles.lineBody}>
         <span className={styles.meta}>
-          <span>ID {item.id}</span>
+          {name !== `ID ${item.id}` && <span>{item.id}</span>}
           {max && <span>{t('maximum', { max })}</span>}
         </span>
         <span className={styles.stepper}>
           <button type="button" disabled={locked} onClick={() => step(-1)} aria-label={t('decrease', { name })}>−</button>
           <input
+            className={styles.amount}
             inputMode="numeric"
             value={amount}
             disabled={locked}
@@ -113,13 +114,15 @@ export function Cart() {
   return (
     <div className={styles.cart}>
       <h2>{t('cart', { count: lines.length })}</h2>
-      <div role="status"><Receipt /></div>
-      {lines.length === 0 && <p className={styles.empty}>{t('cartEmpty')}</p>}
-      {lines.length > 0 && (
-        <ul>
-          {lines.map((line) => <Line key={lineKey(line.item)} line={line} />)}
-        </ul>
-      )}
+      <div className={styles.body}>
+        <div role="status"><Receipt /></div>
+        {lines.length === 0 && <p className={styles.empty}>{t('cartEmpty')}</p>}
+        {lines.length > 0 && (
+          <ul>
+            {lines.map((line) => <Line key={lineKey(line.item)} line={line} />)}
+          </ul>
+        )}
+      </div>
       <div className={styles.checkout}>
         <p className={styles.recipient}>
           <span>{t('recipient')}</span>

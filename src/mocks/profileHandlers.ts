@@ -1,5 +1,6 @@
 import { http, HttpResponse } from 'msw/http';
 import type { AccountPatch, CharacterPatch, GearPatch, GrantItem, ImportMode, Profile, TeamPatch } from '../api/schemas';
+import type { LocalGear } from '../features/characters/loadout';
 import { mockCatalog, type mockPlayers } from './data';
 import type { Entry } from './handlers';
 
@@ -21,10 +22,12 @@ type Context = {
   inventories: Map<string, Entry[]>;
   revisions: Map<string, number>;
   touch: (uid: string) => void;
+  /** มีเฉพาะตอนใช้ไฟล์เกมในเครื่อง */
+  gear: LocalGear | undefined;
 };
 
 type Gear = { uniqueId: string; id: number };
-type Equipment = Gear & { refineLevels: number[]; enchants: { id: number; level: number }[] };
+type Equipment = Gear & { slot?: number; refineLevels: number[]; enchants: { id: number; level: number }[] };
 type Motive = Gear & { level: number; breakLevel: number; refine: number };
 type State = {
   characters: {
@@ -38,11 +41,46 @@ type State = {
 };
 
 /** สัญญาเฟส 2 และ 3 ที่ฝั่งเว็บเสนอ ดู docs/API_PROPOSAL.md */
-export function createProfileHandlers({ ok, fail, denied, findPlayer, inventories, revisions, touch }: Context) {
+export function createProfileHandlers({ ok, fail, denied, findPlayer, inventories, revisions, touch, gear }: Context) {
   const states = new Map<string, State>();
   // ใช้ตัวละครจากไฟล์เกมถ้ามี รูปจะได้ขึ้นในโหมดจำลองด้วย
   const real = mockCatalog.filter((item) => item.type === 'character' && item.id > 1000 && item.id < 900000);
   const [one, two] = [real[0]?.id ?? 910001, real[1]?.id ?? 910002];
+  /** ผู้เล่นตัวอย่างที่ใช้ตัวละครและของจริง ไว้ดูหน้าตาเว็บ ค่าเลเวลและค่าสถานะเป็นค่าสมมติ */
+  const showcase = (): Pick<State, 'characters' | 'motives' | 'equipment' | 'teams'> | null => {
+    if (!gear || real.length < 5) return null;
+    const team = [1002, 1001, 1502, 1503].filter((id) => real.some((item) => item.id === id));
+    const levels = [60, 80, 60, 20];
+    const equipment: Equipment[] = [];
+    const wear = (ids: number[]) =>
+      ids.map((id) => {
+        const uniqueId = `MOCK-E${equipment.length + 1}`;
+        equipment.push({ uniqueId, id, refineLevels: gear.items[id]?.slot === 5 ? [3, 0, 0] : [], enchants: [] });
+        return uniqueId;
+      });
+    const worn = [
+      wear([71705081, 71705072, 71705023, 72605095]),
+      wear([71705021, 71705022, 71705023, 71705024, 72805235]),
+      wear([71705061, 71705042]),
+      [],
+    ];
+    wear([71705011, 71705012, 71705013, 71705014, 72805195, 71705141, 72205015]);
+    return {
+      characters: [...team, ...real.map(({ id }) => id).filter((id) => !team.includes(id))].map((id, index) => ({
+        id,
+        level: levels[index] ?? 1,
+        breakLevel: 0,
+        motiveId: ['MOCK-M1', 'MOCK-M2', 'MOCK-M3'][index] ?? null,
+        equipmentIds: worn[index] ?? [],
+        talents: [{ id: 940001, level: 1 }, { id: 940002, level: 0 }],
+      })),
+      motives: [12051002, 12051001, 12052001, 12053001, 12041001].map((id, index) => ({
+        uniqueId: `MOCK-M${index + 1}`, id, level: index === 1 ? 80 : 20, breakLevel: 0, refine: index === 1 ? 5 : 1,
+      })),
+      equipment,
+      teams: [{ id: 1, name: 'MOCK', characterIds: team }, { id: 2, name: 'MOCK 2', characterIds: [1504, 1003, 1505] }, { id: 3, name: '', characterIds: [] }],
+    };
+  };
   const stateOf = (uid: string): State => {
     const state = states.get(uid) ?? {
       characters: [
@@ -54,18 +92,35 @@ export function createProfileHandlers({ ok, fail, denied, findPlayer, inventorie
         { uniqueId: 'MOCK-M2', id: 920002, level: 40, breakLevel: 2, refine: 5 },
       ],
       equipment: [
-        { uniqueId: 'MOCK-E1', id: 930001, refineLevels: [0, 0, 0], enchants: [{ id: 950001, level: 1 }] },
-        { uniqueId: 'MOCK-E2', id: 930002, refineLevels: [3, 0, 0], enchants: [] },
+        { uniqueId: 'MOCK-E1', id: 930001, slot: 1, refineLevels: [0, 0, 0], enchants: [{ id: 950001, level: 1 }] },
+        { uniqueId: 'MOCK-E2', id: 930002, slot: 2, refineLevels: [3, 0, 0], enchants: [] },
       ],
       teams: [{ id: 1, name: 'MOCK', characterIds: [one, two] }, { id: 2, name: 'MOCK 2', characterIds: [one] }],
       activeTeamId: 1,
       account: { name: findPlayer(uid)?.name ?? 'MOCK', gender: 'male', teamLevel: 1, worldLevel: 1 },
+      ...showcase(),
     };
     states.set(uid, state);
     return state;
   };
   const nameOf = (id: number) => mockCatalog.find((item) => item.id === id && item.type === 'character')?.name;
-  const mockName = (kind: string, id: number) => ({ th: `MOCK ${kind} ${id}`, en: `MOCK ${kind} ${id}` });
+  const mockName = (kind: string, id: number) =>
+    mockCatalog.find((item) => item.id === id)?.name ?? { th: `MOCK ${kind} ${id}`, en: `MOCK ${kind} ${id}` };
+  const stat = (id: string, th: string, en: string, value: number, percent = true) => ({ id, name: { th, en }, value, percent });
+  const MAIN = [
+    stat('hp', 'พลังชีวิต', 'HP', 2280, false), stat('atk', 'พลังโจมตี', 'ATK', 441, false), stat('crit', 'อัตราคริติคอล', 'CRIT rate', 22),
+    stat('atk%', 'พลังโจมตี', 'ATK', 16), stat('dmg', 'ดาเมจ', 'Damage', 15),
+  ];
+  const describe = (id: number) => {
+    const known = gear?.items[id];
+    return known && {
+      slot: known.slot,
+      level: known.level,
+      set: { id: known.setId, name: known.slot === 5 ? null : gear.sets[known.setId] ?? null },
+      mainStats: MAIN.slice(known.slot - 1, known.slot),
+      subStats: [MAIN[3], stat('critdmg', 'ดาเมจคริติคอล', 'CRIT DMG', 25)],
+    };
+  };
 
   /** ตรวจ token และผู้เล่นก่อนทุก route */
   type Player = { uid: string; delivery: string; state: State };
@@ -120,7 +175,7 @@ export function createProfileHandlers({ ok, fail, denied, findPlayer, inventorie
       HttpResponse.json(ok({
         characters: state.characters.map((character) => ({ ...character, name: nameOf(character.id) })),
         motives: state.motives.map((motive) => ({ ...motive, name: mockName('Motive', motive.id) })),
-        equipment: state.equipment.map((item) => ({ ...item, name: mockName('อุปกรณ์', item.id) })),
+        equipment: state.equipment.map((item) => ({ ...item, ...describe(item.id), name: mockName('อุปกรณ์', item.id) })),
         limits: LIMITS,
       })),
     )),

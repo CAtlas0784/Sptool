@@ -1,7 +1,7 @@
-.page { display: grid; place-items: start center; padding: clamp(1.5rem, 8vh, 5rem) 1rem; }
-.form { display: flex; flex-direction: column; width: min(100%, 26rem); }
-.field { display: flex; flex-direction: column; gap: 0.25rem; margin-top: 1.25rem; }
-.help { margin-top: 0.25rem; color: var(--muted); font-size: 0.875rem; }
-.mock { margin-top: 1rem; padding: 0.625rem 0.75rem; border: 1px dashed var(--line-strong); border-radius: var(--radius); }
+.form { display: flex; flex-direction: column; max-width: 30rem; padding: 1.5rem; }
+.form > label { margin-top: 1.25rem; }
+.form > label:first-child { margin-top: 0; }
+.help { margin-top: 0.25rem; color: var(--muted); font-size: 0.9375rem; }
+.mock { margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid var(--line); }
 .form > [role='alert'] { margin-top: 1rem; }
-.form > button { margin-top: 1.25rem; }
+.form > button { min-height: 56px; margin-top: 1.5rem; font-size: 1.1875rem; }

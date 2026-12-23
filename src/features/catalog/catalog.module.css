@@ -1,43 +1,54 @@
-.layout {
-  display: grid; grid-template-columns: minmax(0, 1fr) 21rem; align-items: start; gap: 1.25rem;
-  width: 100%; max-width: 88rem; margin: 0 auto; padding: 0 1rem 1rem;
-}
-.aside {
-  position: sticky; top: 1rem; max-height: calc(100dvh - 2rem); overflow: auto;
-  padding: 1rem; background: var(--surface); border-radius: var(--radius);
-}
-.toolbar { display: flex; gap: 0.5rem; }
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 21.5rem; align-items: start; }
+.cabinet { padding: 1.5rem 2rem 3rem; }
+/* ใบเบิกสูงเต็มจอ ปุ่มเสกจึงอยู่ที่เดิมเสมอ */
+.aside { position: sticky; top: var(--head); height: calc(100dvh - var(--head) - 44px); }
+
+.toolbar { display: flex; gap: 0.5rem; margin-top: 0.75rem; }
 .toolbar input { flex: 1; }
-.count { padding: 0.5rem 0; color: var(--muted); font-size: 0.875rem; }
+.toolbar select { max-width: 16rem; }
+.count { display: flex; flex-wrap: wrap; gap: 0 1.5rem; padding: 0.75rem 0; color: var(--muted); }
 
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(13.5rem, 1fr)); gap: 0.5rem; }
-.grid[aria-busy='true'] { opacity: 0.6; }
-
-.card {
-  display: grid; grid-template-columns: 3rem minmax(0, 1fr); align-items: center; gap: 0.75rem;
-  min-height: 5rem; padding: 0.625rem; background: var(--surface); border-color: transparent; text-align: left;
+.cell {
+  position: relative; display: flex; flex-direction: column; align-items: center; min-width: 0; padding: 1rem 0.5rem 0.75rem;
+  background: var(--cell); border: 0; border-radius: 0; line-height: 1.35; text-align: center;
 }
-.card[data-view-only='true'] { opacity: 1; cursor: default; }
-.card[data-selected='true'] { border-color: var(--accent); }
-.art { display: grid; place-items: center; height: 3rem; border-radius: 6px; background: var(--sunk); color: var(--muted); }
-.card[data-selected='true'] .art { color: var(--accent); }
-.info { display: flex; flex-direction: column; min-width: 0; line-height: 1.4; }
+.cell:disabled { background: var(--bg); opacity: 1; }
+.cell:disabled:not([data-view-only='true']) :is(.art, .name) { opacity: 0.6; }
+.cell[data-view-only='true'] { cursor: default; }
+.cell[data-selected='true'] { background: var(--cell-hover); box-shadow: inset 0 0 0 2px var(--accent); }
+.cell:focus-visible { outline-offset: -4px; }
+
+.art { display: grid; grid-template-rows: minmax(0, 1fr); place-items: center; width: 5.25rem; height: 5.25rem; margin-bottom: 0.625rem; color: var(--muted); }
+.art img { filter: drop-shadow(0 5px 5px rgb(0 0 0 / 0.45)); transition: transform 0.14s ease-out; }
+.cell:hover:not(:disabled) .art img, .cell[data-selected='true'] .art img { transform: translateY(-3px); }
 .name { font-weight: 600; overflow-wrap: anywhere; }
-.id { color: var(--muted); font-size: 0.875rem; font-variant-numeric: tabular-nums; }
-.inCart { color: var(--accent); font-size: 0.875rem; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.sub { color: var(--muted); font-size: 0.9375rem; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+
+.tag {
+  position: absolute; top: 0; right: 0; max-width: 100%; padding: 0.125rem 0.625rem;
+  background: var(--accent); color: var(--on-accent); font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere;
+  animation: tie 0.16s ease-out;
+}
+@keyframes tie { from { transform: translateY(-60%); } }
+.lock { position: absolute; top: 0.5rem; right: 0.5rem; color: var(--muted); }
 
 .pager { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding-top: 1rem; }
 
-@media (max-width: 860px) {
+.byId { display: flex; flex-direction: column; gap: 0.25rem; margin-top: 0.75rem; }
+.byId button { flex: none; }
+
+@media (max-width: 1100px) {
+  .layout { grid-template-columns: minmax(0, 1fr) 19rem; }
+  .cabinet { padding-inline: 1.25rem; }
+}
+@media (max-width: 900px) {
   .layout { grid-template-columns: minmax(0, 1fr); }
   .aside { display: none; }
+  .cabinet { padding: 1rem 1rem 6rem; }
+  .art { width: 4rem; height: 4rem; }
 }
-
-.grid > li { display: grid; }
-.byId { display: flex; flex-direction: column; gap: 0.75rem; }
-.byId button { flex: none; }
 @media (max-width: 480px) {
   .toolbar { flex-wrap: wrap; }
   .toolbar input { flex-basis: 100%; }
-  .toolbar select, .toolbar button { flex: 1; }
+  .toolbar :is(select, button) { flex: 1; max-width: none; }
 }

@@ -52,39 +52,39 @@ test('PS ไม่มี catalog: ใส่ ID เองแล้วเสกไ
 });
 
 test('แก้ตัวละคร: ส่งเฉพาะค่าที่เปลี่ยน และแสดงค่าที่บันทึก', async () => {
-  await open('/characters');
-  await userEvent.click(await screen.findByRole('button', { name: /ID 910001$/ }));
-  const save = screen.getByRole('button', { name: /^บันทึก/ });
+  await open('/characters/910001');
+  const save = await screen.findByRole('button', { name: /^บันทึก MOCK/ });
   expect(save).toBeDisabled();
-  const level = screen.getByRole('textbox', { name: /^เลเวล/ });
+  const level = await screen.findByRole('textbox', { name: 'เลเวล' });
   await userEvent.clear(level);
   await userEvent.type(level, '81');
   expect(save).toBeDisabled();
   await userEvent.clear(level);
   await userEvent.type(level, '60');
-  await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Motive' }), 'MOCK-M2');
+  await userEvent.click(screen.getByRole('button', { name: 'เปลี่ยน Motive' }));
+  await userEvent.click(screen.getByRole('button', { name: /MOCK Motive 920002/ }));
   await userEvent.click(save);
   expect(await screen.findByText(/บันทึกแล้วและส่งเข้าเกมแล้ว/)).toBeInTheDocument();
   expect(sent).toEqual([
     { method: 'PATCH', path: '/sptool/v1/players/10001/characters/910001', body: { level: 60, motiveId: 'MOCK-M2' } },
   ]);
-  expect(await screen.findByText('เลเวล 60')).toBeInTheDocument();
+  await waitFor(() => expect(save).toBeDisabled());
+  expect(level).toHaveValue('60');
 });
 
 test('แก้ตัวละครแล้วเน็ตหลุด: ไม่บอกว่าสำเร็จ', async () => {
-  await open('/characters');
-  await userEvent.click(await screen.findByRole('button', { name: /ID 910001$/ }));
+  await open('/characters/910001');
   server.use(http.patch('*/sptool/v1/players/:uid/characters/:id', () => HttpResponse.error()));
-  const level = screen.getByRole('textbox', { name: /^เลเวล/ });
+  const level = await screen.findByRole('textbox', { name: 'เลเวล' });
   await userEvent.clear(level);
   await userEvent.type(level, '5');
-  await userEvent.click(screen.getByRole('button', { name: /^บันทึก/ }));
+  await userEvent.click(screen.getByRole('button', { name: /^บันทึก MOCK/ }));
   expect(await screen.findByRole('alert')).toHaveTextContent('ยังไม่รู้ว่าบันทึกสำเร็จหรือไม่');
   expect(screen.queryByText(/✓ บันทึกแล้ว/)).not.toBeInTheDocument();
 });
 
 test('เพิ่มตัวละคร: ตัวที่มีแล้วกดไม่ได้', async () => {
-  await open('/characters');
+  await open('/characters/all');
   await userEvent.click(await screen.findByRole('button', { name: '+ เพิ่มตัวละคร' }));
   expect(await screen.findByRole('button', { name: /^เพิ่ม .*ID 910001$/ })).toBeDisabled();
   await userEvent.click(screen.getByRole('button', { name: /^เพิ่ม .*ID 910003$/ }));

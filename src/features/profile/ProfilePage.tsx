@@ -69,7 +69,7 @@ function Compared({ uid, comparison, busy, onApply }: {
   const nothing = !diff.added.length && !diff.changed.length && !removing;
 
   return (
-    <div className={styles.compared}>
+    <div className={`sheet ${styles.compared}`}>
       <h3>{t('compareTitle', { uid })}</h3>
       {file.gameVersion !== current.gameVersion && (
         <p className="error">{t('versionDiffers', { file: file.gameVersion, current: current.gameVersion })}</p>
@@ -264,8 +264,8 @@ export function ProfilePage() {
   const { needsToken } = useSession();
   const canUnlock = useStatus().data?.features.includes('unlock');
   return (
-    <main className={styles.page}>
-      <h1>{t('navProfile')}{uid && ` ${uid}`}</h1>
+    <main className="page">
+      <h1>{t('navProfile')}</h1>
       {needsToken ? <NeedsToken /> : !uid ? <p className="notice">{t('profileChoose')}</p> : (
         <div key={uid} className={styles.sections}>
           <Export uid={uid} />

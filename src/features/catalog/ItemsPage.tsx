@@ -21,7 +21,7 @@ function ItemCard({ item }: { item: CatalogItem }) {
     <CatalogCard
       item={item}
       label={t('addItem', { name: itemName(item, lang), id: item.id })}
-      note={!item.enabled ? t(item.type === 'monster' ? 'viewOnly' : 'itemDisabled') : line && `✓ ${t('inCart', { amount: line.amount })}`}
+      tag={line && `×${line.amount}`}
       selected={line !== undefined}
       disabled={!item.enabled || locked}
       viewOnly={item.type === 'monster'}
@@ -75,11 +75,11 @@ export function ItemsPage() {
   const { t } = useI18n();
   return (
     <main className={styles.layout}>
-      <h1 className="visually-hidden">{t('navItems')}</h1>
-      <section>
+      <section className={styles.cabinet}>
+        <h1>{t('navItems')}</h1>
         <CatalogBrowser localTypes={LOCAL_TYPES} renderItem={(item) => <ItemCard item={item} />} whenMissing={<AddById />} />
       </section>
-      <aside className={styles.aside}><Cart /></aside>
+      <aside className={`sheet ${styles.aside}`}><Cart /></aside>
       <CartSheet />
     </main>
   );

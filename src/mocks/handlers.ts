@@ -1,5 +1,6 @@
 import { http, HttpResponse } from 'msw/http';
 import type { GrantItem } from '../api/schemas';
+import type { LocalGear } from '../features/characters/loadout';
 import { createProfileHandlers } from './profileHandlers';
 import { DROP_ONCE_ID, MOCK_TOKEN, mockCatalog, mockPlayers, REJECTED_ID } from './data';
 
@@ -9,7 +10,7 @@ const PAGE_SIZE = 24;
 export type Entry = { type: string; id: number; amount: number; uniqueId?: string };
 
 /** สร้าง state ใหม่ทุกครั้งที่เรียก test แต่ละข้อจึงไม่ปนกัน */
-export function createHandlers({ hasCatalog = true } = {}) {
+export function createHandlers({ hasCatalog = true, gear }: { hasCatalog?: boolean; gear?: LocalGear | undefined } = {}) {
   const inventories = new Map<string, Entry[]>([['10001', [{ type: 'currency', id: 900001, amount: 500 }]]]);
   const answered = new Map<string, object>();
   // ไอเทมจริงมีเฉพาะตอนโหลด catalog ในเครื่องแล้ว
@@ -30,7 +31,7 @@ export function createHandlers({ hasCatalog = true } = {}) {
   const findPlayer = (uid: unknown) => mockPlayers.find((player) => String(player.uid) === uid);
 
   return [
-    ...createProfileHandlers({ ok, fail, denied, findPlayer, inventories, revisions, touch }),
+    ...createProfileHandlers({ ok, fail, denied, findPlayer, inventories, revisions, touch, gear }),
 
     http.get(`${BASE}/status`, ({ request }) =>
       denied(request) ??

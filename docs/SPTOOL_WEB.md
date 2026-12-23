@@ -36,7 +36,7 @@
 
 ## 3. โครงโฟลเดอร์
 
-SPTOOL_WEB.md วางไว้ที่ root
+SPTOOL_WEB.md วางไว้ใน docs/
 
 ```text
 sptool-web/

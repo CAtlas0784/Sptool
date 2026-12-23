@@ -1,6 +1,12 @@
-.picker { max-width: 100%; }
-.label { display: flex; align-items: center; gap: 0.625rem; }
-.label > span { color: var(--muted); }
-.label select { flex: 1; width: 20rem; }
+.picker { min-width: 0; }
+.label { display: flex; align-items: center; gap: 0.625rem; white-space: nowrap; }
+.label select { max-width: 15rem; padding: 0 0.5rem; text-overflow: ellipsis; }
 .online { white-space: nowrap; }
 .offline { color: var(--muted); white-space: nowrap; }
+.picker > :global(.error) { position: absolute; top: var(--head); right: 1.5rem; z-index: 6; max-width: 26rem; padding: 0.75rem 1rem; background: var(--cabinet); }
+
+@media (max-width: 1280px) { .label select { max-width: 11rem; } }
+@media (max-width: 900px) {
+  .label select { flex: 1; max-width: none; }
+  .picker > :global(.error) { position: static; padding: 0.5rem 0; }
+}

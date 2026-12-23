@@ -2,6 +2,10 @@
 
 ฝั่ง PS เป็นเจ้าของสัญญา ไฟล์นี้คือรูปแบบที่หน้าเว็บใช้กับ mock อยู่ตอนนี้ **PS ทำแล้วเฉพาะ catalog แบบอ่านอย่างเดียว**
 ออกแบบจาก `RoleState`, `CharacterState`, `MotiveState` และ `EquipmentState` ใน repo PS
+
+**สำหรับคนที่ทำตัวเชื่อม API:** ไฟล์นี้พอสำหรับทำทุก route ยกเว้นรูปแบบกลาง (envelope, รหัส error, การเสกของ) ซึ่งอยู่ใน [SPTOOL_WEB.md](SPTOOL_WEB.md) หัวข้อ 5
+ถ้าทำได้ทีละส่วน ขอหน้าตัวละครก่อน (ลำดับ 2 ถึง 4) เพราะเป็นหน้าแรกของเว็บ
+
 schema จริงอยู่ที่ `src/api/schemas.ts` ตัวอย่างการทำงานอยู่ที่ `src/mocks/profileHandlers.ts`
 
 เป้าหมายคือให้ SPtool ทำได้เท่า GaC-srtool ในส่วนที่ Silver Palace มี หน้าเว็บของทุกข้อในตารางนี้เสร็จแล้ว
@@ -10,12 +14,12 @@ schema จริงอยู่ที่ `src/api/schemas.ts` ตัวอย่
 | ลำดับแนะนำ | ความสามารถ | ชื่อใน `features` | Route | โค้ดใน PS ที่ใช้ต่อได้ |
 |---|---|---|---|---|
 | 1 (เสร็จ) | ค้นไอเทมและตัวละคร | `catalog` | `GET /catalog/{type}` | `Gameplay.FindItem` |
-| 2 | คำสั่ง GM | `commands` | `GET /commands`, `POST /players/{uid}/commands` | `ReqGmAsync` |
-| 3 | ตั้งจำนวนของ | `inventory-edit` | `PATCH /players/{uid}/inventory` | `AddItem`, `NotifyItemsAsync` |
-| 4 | ตัวละคร | `characters` | `GET POST PATCH /players/{uid}/characters` | `GrantCharacterAsync`, คำสั่ง `level` |
-| 5 | อัปทุกตัวให้สุด | `characters-max` | `POST /players/{uid}/characters/max` | |
-| 6 | Motive และอุปกรณ์ | `gear` | `POST /players/{uid}/gear`, `PATCH .../gear/{uniqueId}` | `GrantMotiveAsync`, `GrantEquipmentAsync` |
-| 7 | ทีม | `teams` | `GET /players/{uid}/teams`, `PATCH .../teams/{id}` | `TeamState`, `ActiveTeamId` |
+| 2 | ตัวละคร | `characters` | `GET POST PATCH /players/{uid}/characters` | `GrantCharacterAsync`, คำสั่ง `level` |
+| 3 | Motive และอุปกรณ์ | `gear` | `POST /players/{uid}/gear`, `PATCH .../gear/{uniqueId}` | `GrantMotiveAsync`, `GrantEquipmentAsync` |
+| 4 | ทีม | `teams` | `GET /players/{uid}/teams`, `PATCH .../teams/{id}` | `TeamState`, `ActiveTeamId` |
+| 5 | คำสั่ง GM | `commands` | `GET /commands`, `POST /players/{uid}/commands` | `ReqGmAsync` |
+| 6 | ตั้งจำนวนของ | `inventory-edit` | `PATCH /players/{uid}/inventory` | `AddItem`, `NotifyItemsAsync` |
+| 7 | อัปทุกตัวให้สุด | `characters-max` | `POST /players/{uid}/characters/max` | |
 | 8 | บัญชีผู้เล่น | `account` | `GET PATCH /players/{uid}/account` | `RoleState`, คำสั่ง `worldlevel` |
 | 9 | Import, export, แก้ JSON | `profile` | `GET PUT /players/{uid}/profile`, `POST .../validate` | |
 | 10 | ปลดล็อกฟีเจอร์ | `unlock` | `POST /players/{uid}/unlock` | `UnlockService` |
@@ -44,9 +48,15 @@ schema จริงอยู่ที่ `src/api/schemas.ts` ตัวอย่
 
 ```json
 {
-  "characters": [{ "id": 1001, "level": 1, "breakLevel": 0, "motiveId": "12", "equipmentIds": ["15"], "talents": [{ "id": 1, "level": 1 }] }],
+  "characters": [{ "id": 1001, "element": "gravity", "level": 1, "breakLevel": 0, "motiveId": "12", "equipmentIds": ["15"], "talents": [{ "id": 1, "level": 1 }] }],
   "motives": [{ "uniqueId": "12", "id": 220001, "level": 1, "breakLevel": 0, "refine": 1 }],
-  "equipment": [{ "uniqueId": "15", "id": 13051001, "refineLevels": [0, 0, 0], "enchants": [{ "id": 1, "level": 1 }] }],
+  "equipment": [{
+    "uniqueId": "15", "id": 71705021, "slot": 1, "level": 70,
+    "set": { "id": 2, "name": { "th": "บริการและปกป้อง", "en": "To Serve and Protect" } },
+    "mainStats": [{ "id": "MAXHP", "name": { "th": "พลังชีวิต", "en": "HP" }, "value": 2280, "percent": false }],
+    "subStats": [{ "id": "ATK_CriticalChance", "name": null, "value": 10, "percent": true }],
+    "refineLevels": [0, 0, 0], "enchants": [{ "id": 1, "level": 1 }]
+  }],
   "limits": {
     "level": null, "breakLevel": null, "talent": null,
     "motiveLevel": null, "motiveBreakLevel": null, "motiveRefine": null,
@@ -58,6 +68,19 @@ schema จริงอยู่ที่ `src/api/schemas.ts` ตัวอย่
 - `uniqueId` เป็น string เพราะฝั่ง PS เป็น `ulong`
 - `name` ใส่เพิ่มได้ทุกจุด รูปแบบเดียวกับ catalog
 - `limits` เป็น `null` ได้ถ้าไม่รู้ เว็บจะไม่เดาเพดาน
+
+field ที่หน้าปั้นบิลด์ใช้ ทุกตัวไม่ใส่ก็ได้ เว็บจะซ่อนส่วนนั้น ตัวเลขในตัวอย่างเป็นค่าสมมติ
+
+| field | ความหมาย | ถ้าไม่ส่ง |
+|---|---|---|
+| `characters[].element` | `fire` `ice` `thunder` `gravity` `radiation` `burst` `corrosion` จาก `P_CharacterTable.Element_Type` 1 ถึง 7 | สีพื้นหลังเป็นสีกลาง |
+| `equipment[].slot` | 1 ส่วนหัว, 2 สร้อยคอ, 3 อาวุธรอง, 4 เครื่องประดับ, 5 บันทึกคดี | ของไปรวมในปุ่ม "อุปกรณ์ที่ PS ไม่ได้บอกช่อง" และปุ่มใส่ชุดแนะนำใช้ไม่ได้ |
+| `equipment[].set.id` | ช่อง 1 ถึง 4 คือ `SuitID` ช่อง 5 คือเลขเล่ม 1 ถึง 30 ที่ตรงกับท้าย ID ใน `C_EquipmentAutoWearTable` (`72500019` คือ 19) | ปุ่มใส่ชุดแนะนำใช้ไม่ได้ |
+| `equipment[].level` | เลเวลของชิ้น | ไม่แสดง |
+| `mainStats`, `subStats` | `percent: true` แล้ว `value: 10` แปลว่า 10% (ตารางเกมเก็บเป็นหมื่นส่วน ให้ PS หาร 100 มาก่อน) | ไม่แสดง |
+
+**ชุดที่เกมแนะนำ** เว็บคิดเองจาก `C_EquipmentAutoWearTable` ของเกม แล้วส่ง `equipmentIds` มาทาง `PATCH` ปกติ PS ไม่ต้องทำ route เพิ่ม
+ปุ่มนี้พาไปเสกชิ้นที่ขาดได้เมื่อ `GET /catalog/item?q=<id>` ตอบชิ้นนั้นเป็น `enabled: true` และหลังเสกแล้วชิ้นนั้นต้องโผล่ใน `equipment`
 
 `POST /players/{uid}/characters` body `{ "id": 1001 }` มีแล้วตอบ 409 `CHARACTER_OWNED`
 

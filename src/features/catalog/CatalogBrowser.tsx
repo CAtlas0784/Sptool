@@ -84,7 +84,6 @@ export function CatalogBrowser({ types, localTypes, renderItem, whenMissing }: P
         )}
       </div>
       {needsToken && <NeedsToken />}
-      {local && <p className={styles.count}>{t('localCatalog')}</p>}
       {(index.isLoading || catalog.isLoading) && <p role="status" className="notice">{t('loading')}</p>}
       {failed && (
         <div role="alert" className="notice">
@@ -94,11 +93,15 @@ export function CatalogBrowser({ types, localTypes, renderItem, whenMissing }: P
       )}
       {data && !needsToken && !failed && (
         <>
-          <p role="status" className={styles.count}>{t('resultCount', { count: data.total.toLocaleString() })}</p>
+          <p className={styles.count}>
+            <span role="status">{t('resultCount', { count: data.total.toLocaleString() })}</span>
+            {local && <span>{t('localCatalog')}</span>}
+            {type !== 'monster' && data.items.some((item) => !item.enabled) && <span>{t('lockedHint')}</span>}
+          </p>
           {data.items.length === 0 ? (
             <p className="notice">{q ? t('noResults', { q }) : t('emptyCategory')}</p>
           ) : (
-            <ul className={styles.grid} aria-busy={catalog.isPlaceholderData}>
+            <ul className="tray" aria-busy={catalog.isPlaceholderData}>
               {data.items.map((item) => <li key={lineKey(item)}>{renderItem(item)}</li>)}
             </ul>
           )}

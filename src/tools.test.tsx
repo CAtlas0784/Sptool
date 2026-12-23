@@ -79,16 +79,17 @@ test('คลังอุปกรณ์: ขัดเกลาส่งทั้
   expect(sent).toEqual([{ method: 'PATCH', path: '/gear/MOCK-E1', body: { refineLevels: [0, 4, 0] } }]);
 });
 
-test('ทีม: เปลี่ยนสมาชิก เลือกซ้ำไม่ได้ และเปลี่ยนทีมที่ใช้', async () => {
+test('ทีม: เรียกคนเข้าแถว เลือกซ้ำไม่ได้ และเปลี่ยนทีมที่ใช้', async () => {
   await open('/teams');
+  await click('ทีม 2');
   const second = within(await screen.findByRole('form', { name: 'ทีม 2' }));
-  const slot = second.getByRole('combobox', { name: 'ช่อง 2' });
-  expect(within(slot).getByRole('option', { name: /ตัวละคร 1/ })).toBeDisabled();
-  await userEvent.selectOptions(slot, '910002');
-  await userEvent.click(second.getByRole('button', { name: 'บันทึก' }));
+  expect(within(second.getByRole('combobox', { name: /^ช่อง 2/ })).getByRole('option', { name: /ตัวละคร 1/ })).toBeDisabled();
+  await userEvent.click(second.getByRole('button', { name: 'MOCK ตัวละคร 2' }));
+  expect(second.getByRole('combobox', { name: /^ช่อง 2/ })).toHaveValue('910002');
+  await userEvent.click(second.getByRole('button', { name: 'บันทึกให้ 10001' }));
   await second.findByText(/บันทึกแล้ว/);
   await userEvent.click(second.getByRole('button', { name: 'ใช้ทีมนี้' }));
-  await waitFor(() => expect(second.getByRole('heading')).toHaveTextContent('กำลังใช้'));
+  expect(await screen.findByRole('button', { name: /^ทีม 2.*กำลังใช้$/ })).toBeInTheDocument();
   expect(sent).toEqual([
     { method: 'PATCH', path: '/teams/2', body: { characterIds: [910001, 910002] } },
     { method: 'PATCH', path: '/teams/2', body: { active: true } },
@@ -122,26 +123,76 @@ test('คำสั่ง GM ที่ไม่รู้ผล เตือนก
   expect(await screen.findByText(/คำสั่งอาจทำงานไปแล้ว/)).toBeInTheDocument();
 });
 
-test('ตัวละคร: ค้นหา ปักหมุดขึ้นบนสุด แก้ทาเลนต์ และอัปทุกตัว', async () => {
-  await open('/characters');
+test('ตัวละครทั้งหมด: ปักหมุดขึ้นบนสุด ค้นหา อัปทุกตัว แล้วเปิดหน้าปั้นบิลด์', async () => {
+  await open('/characters/all');
   await click('ปักหมุด MOCK ตัวละคร 2');
-  const cards = screen.getAllByRole('button', { name: /ID 91000\d$/ });
-  expect(cards[0]).toHaveAccessibleName(/910002/);
+  expect(screen.getAllByRole('button', { name: /ID 91000\d$/ })[0]).toHaveAccessibleName(/910002/);
   await userEvent.type(screen.getByRole('searchbox'), '910001');
   expect(screen.queryByRole('button', { name: /ID 910002$/ })).not.toBeInTheDocument();
-  await click(/ID 910001$/);
-  await fill(/^ID 940002/, '3');
-  await click(/^บันทึก/);
-  await saved();
   await click('อัปทุกตัวให้สุด');
   expect(await screen.findByText('เลเวล 80')).toBeInTheDocument();
-  // ฟอร์มที่เปิดค้างไว้ต้องตามค่าใหม่ ไม่อย่างนั้นกดบันทึกแล้วเลเวลจะลดกลับ
-  expect(screen.getByRole('textbox', { name: /^เลเวล/ })).toHaveValue('80');
-  expect(screen.getByRole('button', { name: /^บันทึก/ })).toBeDisabled();
+  await click(/ID 910001$/);
+  expect(await screen.findByRole('textbox', { name: 'เลเวล' })).toHaveValue('80');
+  expect(screen.getByRole('button', { name: /^บันทึก MOCK/ })).toBeDisabled();
+  expect(sent).toEqual([{ method: 'POST', path: '/characters/max', body: {} }]);
+});
+
+test('ปั้นบิลด์: ส่ง Motive กับตัวละครแยกคำสั่ง', async () => {
+  await open('/characters/910001');
+  await fill(/^ID 940002/, '3');
+  await click('ขั้นขัดเกลา 5');
+  const save = screen.getByRole('button', { name: /^บันทึก MOCK/ });
+  expect(save).toHaveTextContent('แก้ไว้ 2 จุด');
+  await userEvent.click(save);
+  await saved();
   expect(sent).toEqual([
+    { method: 'PATCH', path: '/gear/MOCK-M1', body: { refine: 5 } },
     { method: 'PATCH', path: '/characters/910001', body: { talents: [{ id: 940002, level: 3 }] } },
-    { method: 'POST', path: '/characters/max', body: {} },
   ]);
+  expect(save).toBeDisabled();
+});
+
+test('ปั้นบิลด์: คำสั่งที่สองพลาด นับเหลือเฉพาะส่วนที่ยังไม่บันทึก', async () => {
+  await open('/characters/910001');
+  await fill(/^ID 940002/, '3');
+  await click('ขั้นขัดเกลา 5');
+  server.use(http.patch('*/sptool/v1/players/:uid/characters/:id', () => HttpResponse.error()));
+  await click(/^บันทึก MOCK/);
+  expect(await screen.findByRole('alert')).toHaveTextContent('ยังไม่รู้ว่าบันทึกสำเร็จหรือไม่');
+  await waitFor(() => expect(screen.getByRole('button', { name: /^บันทึก MOCK/ })).toHaveTextContent('แก้ไว้ 1 จุด'));
+});
+
+test('ปั้นบิลด์: ใส่ของจากช่องที่เลือก และสลับเพื่อนร่วมทีมแล้วที่แก้ไว้ยังอยู่', async () => {
+  await open('/characters/910001');
+  await click('สร้อยคอ');
+  await click('เปลี่ยนสร้อยคอ');
+  await click(/MOCK อุปกรณ์ 930002/);
+  expect(screen.getByRole('button', { name: /^บันทึก MOCK/ })).toHaveTextContent('แก้ไว้ 1 จุด');
+  await click('MOCK ตัวละคร 2');
+  expect(await screen.findByRole('heading', { name: 'MOCK ตัวละคร 2' })).toBeInTheDocument();
+  await click('MOCK ตัวละคร 1');
+  await click(/^บันทึก MOCK/);
+  await saved();
+  expect(sent).toEqual([{ method: 'PATCH', path: '/characters/910001', body: { equipmentIds: ['MOCK-E2'] } }]);
+});
+
+test('กระดาน: เปิดตัวละครจากรูป และสลับทีมได้', async () => {
+  await open('/characters');
+  expect(await screen.findByRole('link', { name: 'MOCK ตัวละคร 2 เลเวล 20' })).toHaveAttribute('href', '/characters/910002');
+  await click('ทีม 2');
+  await userEvent.click(screen.getByRole('link', { name: 'MOCK ตัวละคร 1 เลเวล 1' }));
+  expect(await screen.findByRole('heading', { name: 'MOCK ตัวละคร 1' })).toBeInTheDocument();
+});
+
+test('เปิดเว็บครั้งแรกเป็นภาษาอังกฤษ และจำภาษาที่เลือก', async () => {
+  localStorage.clear();
+  sessionStorage.setItem('sptool.token', MOCK_TOKEN);
+  const first = render(<MemoryRouter initialEntries={['/items']}><App /></MemoryRouter>);
+  expect(await screen.findByRole('heading', { name: 'Grant' })).toBeInTheDocument();
+  await click('ไทย');
+  first.unmount();
+  render(<MemoryRouter initialEntries={['/items']}><App /></MemoryRouter>);
+  expect(await screen.findByRole('heading', { name: 'เสกของ' })).toBeInTheDocument();
 });
 
 test('แก้โปรไฟล์เป็นข้อความ ต้องผ่านการเทียบก่อนบันทึก', async () => {

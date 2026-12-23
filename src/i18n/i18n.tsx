@@ -5,21 +5,25 @@ import { messages, type Lang, type MessageKey } from './messages';
 
 export type Translate = (key: MessageKey, vars?: Record<string, string | number>) => string;
 
-const STORAGE_KEY = 'sptool.lang';
+// ชื่อใหม่ เพราะรุ่นก่อนบันทึกภาษาไทยไว้ให้เองทั้งที่ผู้ใช้ไม่ได้เลือก
+const STORAGE_KEY = 'sptool.language';
 const I18nContext = createContext<{ lang: Lang; t: Translate; toggle: () => void } | null>(null);
 
 export function I18nProvider({ children }: { children: ReactNode }) {
-  const [lang, setLang] = useState<Lang>(() => (localStorage.getItem(STORAGE_KEY) === 'en' ? 'en' : 'th'));
+  const [lang, setLang] = useState<Lang>(() => (localStorage.getItem(STORAGE_KEY) === 'th' ? 'th' : 'en'));
 
   useEffect(() => {
     document.documentElement.lang = lang;
-    localStorage.setItem(STORAGE_KEY, lang);
   }, [lang]);
 
   const value = useMemo(() => {
     const t: Translate = (key, vars = {}) =>
       messages[lang][key].replace(/\{(\w+)\}/g, (match, name: string) => String(vars[name] ?? match));
-    return { lang, t, toggle: () => setLang(lang === 'th' ? 'en' : 'th') };
+    return { lang, t, toggle: () => {
+      const next = lang === 'th' ? 'en' : 'th';
+      localStorage.setItem(STORAGE_KEY, next);
+      setLang(next);
+    } };
   }, [lang]);
 
   return <I18nContext value={value}>{children}</I18nContext>;
@@ -33,7 +37,7 @@ export function useI18n() {
 
 /** ไม่มีชื่อให้แสดง ID ห้ามแต่งชื่อเอง */
 export function itemName(item: { id: number; name?: CatalogItem['name'] }, lang: Lang): string {
-  return item.name?.[lang] || item.name?.th || item.name?.en || `ID ${item.id}`;
+  return item.name?.[lang] || item.name?.en || item.name?.th || `ID ${item.id}`;
 }
 
 export function typeName(type: string, t: Translate): string {

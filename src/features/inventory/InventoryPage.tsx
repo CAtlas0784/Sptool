@@ -84,7 +84,7 @@ function InventoryTable({ uid, inventory: { items } }: { uid: string; inventory:
         </table>
       )}
       {changed.length > 0 && (
-        <div className={styles.save}>
+        <div className={`sheet ${styles.save}`}>
           <button type="button" className="primary" disabled={!valid || command.isPending} onClick={save}>
             {command.isPending ? t('saving') : t('saveCount', { count: changed.length, uid })}
           </button>

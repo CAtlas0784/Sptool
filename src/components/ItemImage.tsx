@@ -23,7 +23,7 @@ export function ItemImage({ type, id }: { type: string; id: number }) {
   }
   return (
     <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" aria-hidden="true">
-      <path d={paths[type] ?? 'M5 5h14v14H5z'} />
+      <path d={paths[type] ?? paths.material} />
     </svg>
   );
 }

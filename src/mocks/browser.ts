@@ -1,5 +1,6 @@
 import { setupWorker } from 'msw/browser';
 import { loadLocalCatalog } from '../features/catalog/localCatalog';
+import { loadLocalGear } from '../features/characters/loadout';
 import { mockCatalog } from './data';
 import { createHandlers } from './handlers';
 
@@ -7,5 +8,6 @@ import { createHandlers } from './handlers';
 export async function createWorker() {
   const local = await loadLocalCatalog().catch(() => []);
   mockCatalog.push(...local);
-  return setupWorker(...createHandlers({ hasCatalog: local.length === 0 }));
+  const gear = local.length ? await loadLocalGear() : undefined;
+  return setupWorker(...createHandlers({ hasCatalog: local.length === 0, gear }));
 }

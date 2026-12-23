@@ -34,10 +34,10 @@ export function ConnectPage() {
   const message = problem ?? (expired ? t('error_UNAUTHORIZED') : null);
 
   return (
-    <main className={styles.page}>
-      <form className={styles.form} onSubmit={submit} noValidate>
-        <h1>{t('connectTitle')}</h1>
-        <label className={styles.field}>
+    <main className="page">
+      <h1>{t('connectTitle')}</h1>
+      <form className={`sheet ${styles.form}`} onSubmit={submit} noValidate>
+        <label className="field">
           <span>{t('serverUrl')}</span>
           <input
             type="url"
@@ -48,7 +48,7 @@ export function ConnectPage() {
           />
         </label>
         <p id="url-help" className={styles.help}>{t('serverUrlHelp')}</p>
-        <label className={styles.field}>
+        <label className="field">
           <span>{t('token')}</span>
           <input
             type="password"

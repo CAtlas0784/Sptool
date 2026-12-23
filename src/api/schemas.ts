@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-/** สัญญาจาก SPTOOL_WEB.md หัวข้อ 5 ส่วนที่เป็นข้อเสนอของฝั่งเว็บจดไว้ใน docs/PROGRESS.md */
+/** สัญญาจาก docs/SPTOOL_WEB.md หัวข้อ 5 ส่วนที่เป็นข้อเสนอของฝั่งเว็บจดไว้ใน docs/PROGRESS.md */
 
 const id = z.number().int();
 
@@ -78,10 +78,19 @@ const motiveSchema = z.object({
   breakLevel: level,
   refine: level,
 });
+/** percent บอกว่า value เป็นเปอร์เซ็นต์ เช่น 22 คือ 22% */
+const statSchema = z.object({ name: catalogItemSchema.shape.name, id: z.string(), value: z.number(), percent: z.boolean().default(false) });
 const equipmentSchema = z.object({
   uniqueId: z.string(),
   id,
   name: catalogItemSchema.shape.name,
+  /** 1 ถึง 5 ตามตาราง EquipmentSlot ของเกม ช่อง 5 คือบันทึกคดี */
+  slot: z.number().int().nullish(),
+  /** ช่อง 1 ถึง 4 คือเซ็ต ช่อง 5 คือเล่มของบันทึกคดี */
+  set: z.object({ id: z.number().int(), name: catalogItemSchema.shape.name }).nullish(),
+  level: level.nullish(),
+  mainStats: z.array(statSchema).default([]),
+  subStats: z.array(statSchema).default([]),
   refineLevels: z.array(level).default([]),
   enchants: z.array(z.object({ id, level })).default([]),
 });
@@ -92,6 +101,8 @@ export const rosterSchema = z.object({
     z.object({
       id,
       name: catalogItemSchema.shape.name,
+      /** fire ice thunder gravity radiation burst corrosion */
+      element: z.string().nullish(),
       level,
       breakLevel: level,
       motiveId: z.string().nullable(),
@@ -164,6 +175,7 @@ export type CharacterPatch = Partial<Pick<Character, 'level' | 'breakLevel' | 'm
 };
 export type Motive = Roster['motives'][number];
 export type Equipment = Roster['equipment'][number];
+export type Stat = Equipment['mainStats'][number];
 export type GearPatch = Partial<Pick<Motive, 'level' | 'breakLevel' | 'refine'> & Pick<Equipment, 'refineLevels' | 'enchants'>>;
 export type Teams = z.infer<typeof teamsSchema>;
 export type Team = Teams['teams'][number];

@@ -39,7 +39,7 @@ function Console({ uid, commands }: { uid: string; commands: GmCommand[] }) {
 
   return (
     <>
-      <form onSubmit={submit} className={styles.form}>
+      <form onSubmit={submit} className={`sheet ${styles.form}`}>
         <label className="field">
           <span>{t('command')}</span>
           <input value={text} onChange={(event) => setText(event.target.value)} list="gm-commands" autoComplete="off" spellCheck={false} aria-describedby="command-usage" />

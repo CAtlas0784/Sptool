@@ -28,16 +28,16 @@ const itemImages = (directory: string): Plugin => ({
   name: 'item-images',
   configureServer: (server) => {
     server.middlewares.use('/item-images', (request, response) => {
-      // รับเฉพาะ /<item|character|monster>/<id>.png กับ /catalog.json จึงอ่านไฟล์นอกโฟลเดอร์ไม่ได้
-      const match = /^\/(item|character|monster)\/(\d+)\.png$/.exec(request.url ?? '');
-      const catalog = request.url === '/catalog.json';
-      const file = catalog ? join(directory, 'catalog.json') : match && join(directory, String(match[1]), `${match[2]}.png`);
-      if (!file || !statSync(file, { throwIfNoEntry: false })?.isFile()) {
+      // รับเฉพาะชื่อที่รู้จัก จึงอ่านไฟล์นอกโฟลเดอร์ไม่ได้
+      const match =
+        /^\/((?:item|character|monster)\/\d+\.(png)|(?:bust|full|motive)\/\d+\.(webp)|(?:catalog|characters|gear)\.json)$/.exec(request.url ?? '');
+      const file = join(directory, match?.[1] ?? '');
+      if (!match || !statSync(file, { throwIfNoEntry: false })?.isFile()) {
         response.statusCode = 404;
         response.end();
         return;
       }
-      response.setHeader('Content-Type', catalog ? 'application/json' : 'image/png');
+      response.setHeader('Content-Type', match[2] || match[3] ? `image/${match[2] ?? match[3]}` : 'application/json');
       createReadStream(file).pipe(response);
     });
   },

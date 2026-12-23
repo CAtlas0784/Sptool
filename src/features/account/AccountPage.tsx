@@ -32,7 +32,7 @@ function AccountForm({ uid, account }: { uid: string; account: Account }) {
   };
 
   return (
-    <form className="stack" onSubmit={submit} noValidate>
+    <form className="sheet stack" onSubmit={submit} noValidate>
       <label className="field">
         <span>{t('playerName')}</span>
         <input value={name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} />
@@ -50,7 +50,7 @@ function AccountForm({ uid, account }: { uid: string; account: Account }) {
       </div>
       <CommandResult command={command} />
       <button type="submit" className="primary" disabled={!valid || !Object.keys(patch).length || command.isPending}>
-        {command.isPending ? t('saving') : `${t('save')} · ${uid}`}
+        {command.isPending ? t('saving') : t('saveFor', { uid })}
       </button>
     </form>
   );

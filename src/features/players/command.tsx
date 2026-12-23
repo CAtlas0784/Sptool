@@ -28,6 +28,17 @@ export function CommandResult({ command }: { command: { data: { delivery: Delive
   return <p role="status">{command.data && `✓ ${t(`delivery_${command.data.delivery}`)}`}</p>;
 }
 
+/** enabled เป็น false เมื่อ PS ไม่มีฟีเจอร์ทีม */
+export function useTeams(uid: string, enabled = true) {
+  const { session, needsToken } = useSession();
+  return useQuery({
+    enabled: enabled && !needsToken,
+    queryKey: ['teams', session.baseUrl, uid],
+    queryFn: ({ signal }) => api.teams(session, uid, signal),
+    refetchOnMount: 'always',
+  });
+}
+
 export function useRoster(uid: string) {
   const { session, needsToken } = useSession();
   return useQuery({

@@ -1,8 +1,48 @@
-.team { display: flex; flex-direction: column; gap: 1rem; padding: 1.25rem 0; }
-.team + .team { border-top: 1px solid var(--line); }
-.active { color: var(--accent); font-size: 1rem; }
-.slots { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: 0.75rem; }
-.slot { display: flex; flex-direction: column; gap: 0.25rem; min-width: 0; }
-.slot select { width: 100%; }
-.art { display: grid; grid-template-rows: minmax(0, 1fr); place-items: center; height: 5.5rem; padding: 0.5rem; border-radius: var(--radius); background: var(--surface); color: var(--muted); }
-.actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.main { display: flex; flex-direction: column; }
+.main > :global(.notice) { padding: 2rem 2.5rem; }
+.page, .team { flex: 1; display: flex; flex-direction: column; }
+.page { --wall: #a9a39c; position: relative; min-height: 44rem; }
+.tabs { position: absolute; top: 1.25rem; left: 2.5rem; z-index: 2; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.tabs button { background: #20130d; border-color: #20130d; }
+.tabs button:hover { background: #402a1f; }
+.tabs button[aria-pressed='true'] { background: #efe7dc; border-color: #efe7dc; color: #1f1210; font-weight: 600; }
+
+/* ผนังห้องชี้ตัว เส้นแนวนอนเป็นลายผนัง ไม่มีความหมายเรื่องเลเวล */
+.wall {
+  flex: 1; display: grid; min-height: 0; padding: 0 2.5rem; overflow: hidden;
+  background:
+    radial-gradient(60% 80% at 50% 25%, rgb(255 246 232 / 0.5), transparent),
+    linear-gradient(transparent 84%, #6f6259 84%),
+    repeating-linear-gradient(transparent 0 4.6rem, rgb(60 44 36 / 0.45) 4.6rem calc(4.6rem + 2px)),
+    var(--wall);
+}
+.place { position: relative; display: flex; align-items: flex-end; justify-content: center; min-width: 0; height: calc(100dvh - var(--head) - 16.5rem); min-height: 28rem; padding-bottom: 1.5rem; }
+.number { flex: none; font: 400 1.75rem/1 var(--display); color: var(--accent); }
+.figure { position: absolute; bottom: 3.25rem; left: 50%; height: calc(100% - 8.75rem); max-width: 125%; object-fit: contain; object-position: 50% 100%; color: #20130d; transform: translateX(-50%); filter: drop-shadow(0.75rem 0.5rem 0.75rem rgb(30 18 14 / 0.5)); }
+.place:nth-child(even) .figure { bottom: 2.75rem; }
+.plate { display: flex; align-items: center; position: relative; z-index: 1; width: min(15rem, 92%); padding: 0.375rem 0.75rem; box-shadow: 0 0.5rem 1rem rgb(30 18 14 / 0.5); }
+.plate select { width: 100%; border: 0; font: 400 1.375rem var(--display); text-align: center; text-align-last: center; }
+.place[data-empty='true'] .plate { background: transparent; box-shadow: inset 0 0 0 2px #1f1210; }
+
+.bench { display: flex; gap: 0.375rem; overflow-x: auto; padding: 0.875rem 2.5rem; background: var(--cabinet); }
+.bench button { position: relative; display: block; width: 4.75rem; height: 4.75rem; padding: 0; border: 0; background: #3a2621; color: #cbb8ab; }
+.bench button > :first-child { display: block; width: 100%; height: 100%; object-fit: cover; }
+.bench button:hover:not(:disabled), .bench button:focus-visible { outline: 3px solid var(--accent); outline-offset: 0; }
+.bench button[aria-pressed='true'] { box-shadow: 0 0 0 3px var(--accent); }
+.bench button > span { position: absolute; right: 0; bottom: 0; min-width: 1.75rem; background: var(--accent); color: var(--on-accent); font: 400 1.125rem/1.5 var(--display); }
+
+.actions { display: flex; flex-wrap: wrap; align-items: end; gap: 0.75rem 1.25rem; padding: 0.875rem 2.5rem 1rem; background: var(--bg); }
+.actions > label { width: min(20rem, 100%); }
+.actions > :is([role='status'], [role='alert']) { flex: 1; align-self: center; }
+.actions > strong { min-height: 44px; align-content: center; font-weight: 600; }
+
+@media (max-width: 900px) {
+  .page { min-height: 0; }
+  .tabs { position: static; padding: 0.75rem 1rem; }
+  .wall { grid-template-columns: 1fr 1fr !important; gap: 0 0.5rem; padding: 0 1rem; }
+  .place { height: 17rem; min-height: 0; padding-bottom: 0.75rem; }
+  .number { font-size: 1.25rem; }
+  .figure { bottom: 2rem; height: calc(100% - 3rem); }
+  .plate select { font-size: 1.0625rem; }
+  .bench, .actions { padding-inline: 1rem; }
+}
