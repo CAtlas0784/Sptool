@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { z } from 'zod';
+import { images } from '../../components/images';
 import type { Character, Equipment, Motive, Roster } from '../../api/schemas';
 
 /** ช่องอุปกรณ์ของเกม ช่องสุดท้ายคือบันทึกคดี */
@@ -23,7 +24,7 @@ export function loadoutOf(character: Pick<Character, 'motiveId' | 'equipmentIds'
 
 const metaSchema = z.record(
   z.string(),
-  z.object({ element: z.string().nullable(), motives: z.array(z.number()), records: z.array(z.number()), suits: z.array(z.number()) }),
+  z.object({ element: z.string().nullable(), motives: z.array(z.number()), records: z.array(z.number()), suits: z.array(z.number()), identity: z.number().nullish(), talents: z.record(z.string(), z.number()).default({}) }),
 );
 export type CharacterMeta = z.infer<typeof metaSchema>[string];
 
@@ -38,7 +39,7 @@ export function useCharacterMeta() {
       enabled: __ITEM_IMAGES__,
       staleTime: Infinity,
       queryFn: async () => {
-        const response = await fetch('/item-images/characters.json');
+        const response = await fetch(images.data('characters'));
         return response.ok ? metaSchema.parse(await response.json()) : {};
       },
     }).data ?? NO_META
@@ -48,13 +49,23 @@ export function useCharacterMeta() {
 const gearSchema = z.object({
   items: z.record(z.string(), z.object({ slot: z.number(), setId: z.number(), level: z.number(), rare: z.number() })),
   sets: z.record(z.string(), z.object({ th: z.string(), en: z.string() }).nullable()),
+  /** ชื่อค่าสถานะ key คือรหัสในตารางเกม เช่น ATK_Multi */
+  stats: z.record(z.string(), z.object({ th: z.string(), en: z.string() })).default({}),
+  /** สายของ Motive แต่ละ ID */
+  motives: z.record(z.string(), z.number()).default({}),
 });
 export type LocalGear = z.infer<typeof gearSchema>;
 
+const NO_GEAR: LocalGear = { items: {}, sets: {}, stats: {}, motives: {} };
+
 /** ช่องและเซ็ตของอุปกรณ์ทุกชิ้นในไฟล์เกม */
 export async function loadLocalGear(): Promise<LocalGear> {
-  const response = __ITEM_IMAGES__ ? await fetch('/item-images/gear.json') : null;
-  return response?.ok ? gearSchema.parse(await response.json()) : { items: {}, sets: {} };
+  const response = __ITEM_IMAGES__ ? await fetch(images.data('gear')) : null;
+  return response?.ok ? gearSchema.parse(await response.json()) : NO_GEAR;
+}
+
+export function useLocalGear() {
+  return useQuery({ queryKey: ['local-gear'], enabled: __ITEM_IMAGES__, staleTime: Infinity, queryFn: loadLocalGear }).data ?? NO_GEAR;
 }
 
 /** สีธาตุจากตาราง C_CharacterElementTable ของเกม */
@@ -68,11 +79,3 @@ const ELEMENT_COLORS: Record<string, string> = {
   corrosion: '#770625',
 };
 export const elementColor = (element: string | null | undefined) => ELEMENT_COLORS[element ?? ''] ?? '#5b4a4d';
-
-export const art = {
-  bust: (id: number) => `/item-images/bust/${id}.webp`,
-  head: (id: number) => `/item-images/character/${id}.png`,
-  full: (id: number) => `/item-images/full/${id}.webp`,
-  motive: (id: number) => `/item-images/motive/${id}.webp`,
-  item: (id: number) => `/item-images/item/${id}.png`,
-};

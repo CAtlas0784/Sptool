@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "images": "node scripts/images.mjs",
     "build": "tsc --noEmit && vite build",
     "lint": "eslint .",
     "test": "vitest run",

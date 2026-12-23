@@ -2,8 +2,8 @@ import { useState, type SubmitEvent } from 'react';
 import { api } from '../../api/client';
 import type { Roster, Team, TeamPatch, Teams } from '../../api/schemas';
 import { Art } from '../../components/Art';
+import { images } from '../../components/images';
 import { itemName, useI18n } from '../../i18n/i18n';
-import { art } from '../characters/loadout';
 import { CommandResult, usePlayerCommand, useRoster, useTeams } from '../players/command';
 import { PlayerPage, QueryView } from '../players/PlayerPage';
 import styles from './teams.module.css';
@@ -34,7 +34,7 @@ function LineUp({ uid, team, active, size, roster }: { uid: string; team: Team; 
           const character = roster.characters.find((entry) => entry.id === id);
           return (
             <div key={index} className={styles.place} data-empty={id === null}>
-              {id !== null && <Art key={id} className={styles.figure} sources={[art.full(id), art.bust(id), art.head(id)]} />}
+              {id !== null && <Art key={id} className={styles.figure} sources={[images.full(id), images.bust(id), images.head(id)]} />}
               <label className={`sheet ${styles.plate}`}>
                 <span className="visually-hidden">{t('slot', { slot: index + 1 })}</span>
                 <span className={styles.number} aria-hidden="true">{index + 1}</span>
@@ -64,7 +64,7 @@ function LineUp({ uid, team, active, size, roster }: { uid: string; team: Team; 
                 disabled={at < 0 && free < 0}
                 onClick={() => place(at >= 0 ? at : free, at >= 0 ? null : character.id)}
               >
-                <Art sources={[art.head(character.id), art.bust(character.id)]} />
+                <Art sources={[images.head(character.id), images.bust(character.id)]} />
                 {at >= 0 && <span>{at + 1}</span>}
               </button>
             </li>
@@ -100,8 +100,8 @@ function TeamsView({ uid, teams, roster }: { uid: string; teams: Teams; roster: 
       <h1 className="visually-hidden">{t('navTeams')}</h1>
       <div className={styles.tabs} role="group" aria-label={t('navTeams')}>
         {teams.teams.map(({ id }) => (
-          <button key={id} type="button" aria-pressed={id === team.id} onClick={() => setChosen(id)}>
-            {t('team', { id })}{id === teams.activeTeamId && <span> ● {t('activeTeam')}</span>}
+          <button key={id} type="button" aria-label={`${t('team', { id })}${id === teams.activeTeamId ? ` ● ${t('activeTeam')}` : ''}`} aria-pressed={id === team.id} onClick={() => setChosen(id)}>
+            {id === team.id || teams.teams.length <= 4 ? t('team', { id }) : id}{id === teams.activeTeamId && <span> ● {t('activeTeam')}</span>}
           </button>
         ))}
       </div>

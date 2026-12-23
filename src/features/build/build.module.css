@@ -24,6 +24,8 @@
 .stage::after { content: ''; position: absolute; inset: 55% 0 0; z-index: 1; background: linear-gradient(transparent, var(--lo)); mask-image: linear-gradient(90deg, #000 70%, transparent); pointer-events: none; }
 
 .level { position: absolute; right: 4rem; bottom: 2rem; left: 2.5rem; z-index: 2; }
+.element:not([hidden]) { display: block; }
+.element { width: 3.5rem; height: 3.5rem; margin: 0 0 0.25rem -0.5rem; }
 .level label { display: block; width: min-content; }
 .level label > span { font-size: 1.25rem; font-weight: 600; }
 .level label > input { display: block; width: 3.2ch; height: 1em; min-height: 0; padding: 0; border: 0; background: none; font: 400 clamp(6rem, 9vw, 11rem)/1 var(--display); }
@@ -84,6 +86,8 @@
 .growth { margin-top: 0.75rem; }
 .growth summary { min-height: 44px; padding: 0.5rem 0; font-weight: 600; cursor: pointer; }
 .growth :global(.fields) { padding: 0.5rem 1rem 1rem; background: color-mix(in oklab, var(--lo), transparent 22%); }
+.nodes { display: flex; flex-wrap: wrap; gap: 0 1.25rem; padding: 0 1rem; background: color-mix(in oklab, var(--lo), transparent 22%); }
+.nodes label { display: flex; align-items: center; gap: 0.5rem; min-height: 44px; }
 .growth :global(.field) > span { color: inherit; }
 .growth input { border-color: #f7f0ea; background: none; }
 

@@ -1,4 +1,4 @@
-import { createReadStream, readFileSync, statSync } from 'node:fs';
+import { cpSync, createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import react from '@vitejs/plugin-react';
 import { loadEnv, type Plugin, type ProxyOptions } from 'vite';
@@ -23,31 +23,43 @@ const withToken = (target: string, tokenFile: string | undefined): ProxyOptions 
   },
 });
 
-/** ให้ dev server อ่านรูปจากโฟลเดอร์ในเครื่อง รูปจึงไม่ต้องอยู่ใน repo */
+const IMAGE_FOLDERS = ['item', 'character', 'monster', 'bust', 'full', 'motive', 'element'];
+const DATA_FILES = ['catalog.json', 'characters.json', 'gear.json'];
+const IMAGE_PATH = new RegExp(`^/((?:${IMAGE_FOLDERS.join('|')})/\\w+\\.webp|${DATA_FILES.map((name) => name.replace('.', '\\.')).join('|')})$`);
+
+/** รูปเกมอยู่นอก repo: dev server อ่านจากโฟลเดอร์ ส่วน build คัดลอกเฉพาะที่เว็บใช้ */
 const itemImages = (directory: string): Plugin => ({
   name: 'item-images',
   configureServer: (server) => {
     server.middlewares.use('/item-images', (request, response) => {
       // รับเฉพาะชื่อที่รู้จัก จึงอ่านไฟล์นอกโฟลเดอร์ไม่ได้
-      const match =
-        /^\/((?:item|character|monster)\/\d+\.(png)|(?:bust|full|motive)\/\d+\.(webp)|(?:catalog|characters|gear)\.json)$/.exec(request.url ?? '');
-      const file = join(directory, match?.[1] ?? '');
-      if (!match || !statSync(file, { throwIfNoEntry: false })?.isFile()) {
+      const name = IMAGE_PATH.exec(request.url ?? '')?.[1];
+      const file = join(directory, name ?? '');
+      if (!name || !statSync(file, { throwIfNoEntry: false })?.isFile()) {
         response.statusCode = 404;
         response.end();
         return;
       }
-      response.setHeader('Content-Type', match[2] || match[3] ? `image/${match[2] ?? match[3]}` : 'application/json');
+      response.setHeader('Content-Type', name.endsWith('.json') ? 'application/json' : 'image/webp');
       createReadStream(file).pipe(response);
     });
+  },
+  writeBundle: ({ dir }) => {
+    for (const name of [...IMAGE_FOLDERS, ...DATA_FILES]) {
+      const from = join(directory, name);
+      if (dir && existsSync(from)) cpSync(from, join(dir, 'item-images', name), { recursive: true });
+    }
   },
 });
 
 export default defineConfig(({ mode, command }) => {
-  const { PS_PROXY_TARGET: target, PS_TOKEN_FILE: tokenFile, ITEM_IMAGE_DIR: imageDir } = loadEnv(mode, process.cwd(), ['PS_', 'ITEM_']);
+  const { PS_PROXY_TARGET: target, PS_TOKEN_FILE: tokenFile, ...env } = loadEnv(mode, process.cwd(), ['PS_', 'ITEM_', 'BASE_']);
+  const imageDir = env.ITEM_IMAGE_DIR ?? (existsSync('.images') ? '.images' : '');
   const proxy = target && URL.canParse(target) ? { '/sptool': withToken(target, tokenFile) } : undefined;
 
   return {
+    // GitHub Pages อยู่ใต้ /ชื่อ-repo/
+    base: `${env.BASE_PATH ?? ''}/`,
     plugins: [react(), ...(imageDir ? [itemImages(imageDir)] : [])],
     // test ใช้ข้อมูล MOCK เท่านั้น ผลจึงไม่ขึ้นกับไฟล์ในเครื่อง
     define: { __ITEM_IMAGES__: JSON.stringify(Boolean(imageDir) && !process.env.VITEST) },

@@ -24,7 +24,8 @@ type SessionValue = Access & {
 
 const SessionContext = createContext<SessionValue | null>(null);
 
-export const savedUrl = () => localStorage.getItem(URL_KEY) ?? window.location.origin;
+/** เว็บที่ deploy แยกจาก PS ตั้ง VITE_PS_URL ไว้ตอน build ไม่อย่างนั้นถือว่า PS อยู่ที่เดียวกับเว็บ */
+export const savedUrl = () => localStorage.getItem(URL_KEY) ?? (import.meta.env.VITE_PS_URL || window.location.origin);
 
 function restoreAccess(): Access {
   return {

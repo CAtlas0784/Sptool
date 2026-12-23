@@ -8,3 +8,5 @@ playwright-report
 *.log
 .claude
 .impeccable
+.images
+.vercel

@@ -107,7 +107,8 @@ export const rosterSchema = z.object({
       breakLevel: level,
       motiveId: z.string().nullable(),
       equipmentIds: z.array(z.string()),
-      talents: z.array(z.object({ id, level, name: catalogItemSchema.shape.name })).default([]),
+      /** max คือเพดานของโหนดนั้น บางโหนดเปิดได้ขั้นเดียว ไม่ส่งมาจะใช้ limits.talent */
+      talents: z.array(z.object({ id: level, level, max: limit, name: catalogItemSchema.shape.name })).default([]),
     }),
   ),
   motives: z.array(motiveSchema),

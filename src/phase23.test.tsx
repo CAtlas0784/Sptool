@@ -66,7 +66,7 @@ test('แก้ตัวละคร: ส่งเฉพาะค่าที่
   await userEvent.click(save);
   expect(await screen.findByText(/บันทึกแล้วและส่งเข้าเกมแล้ว/)).toBeInTheDocument();
   expect(sent).toEqual([
-    { method: 'PATCH', path: '/sptool/v1/players/10001/characters/910001', body: { level: 60, motiveId: 'MOCK-M2' } },
+    { method: 'PATCH', path: '/sptool/v1/players/10001/characters/910001', body: { level: 60, breakLevel: 4, motiveId: 'MOCK-M2' } },
   ]);
   await waitFor(() => expect(save).toBeDisabled());
   expect(level).toHaveValue('60');

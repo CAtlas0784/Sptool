@@ -139,7 +139,7 @@ test('ตัวละครทั้งหมด: ปักหมุดขึ้
 
 test('ปั้นบิลด์: ส่ง Motive กับตัวละครแยกคำสั่ง', async () => {
   await open('/characters/910001');
-  await fill(/^ID 940002/, '3');
+  await fill(/^ทาเลนต์ 940002/, '3');
   await click('ขั้นขัดเกลา 5');
   const save = screen.getByRole('button', { name: /^บันทึก MOCK/ });
   expect(save).toHaveTextContent('แก้ไว้ 2 จุด');
@@ -154,7 +154,7 @@ test('ปั้นบิลด์: ส่ง Motive กับตัวละค�
 
 test('ปั้นบิลด์: คำสั่งที่สองพลาด นับเหลือเฉพาะส่วนที่ยังไม่บันทึก', async () => {
   await open('/characters/910001');
-  await fill(/^ID 940002/, '3');
+  await fill(/^ทาเลนต์ 940002/, '3');
   await click('ขั้นขัดเกลา 5');
   server.use(http.patch('*/sptool/v1/players/:uid/characters/:id', () => HttpResponse.error()));
   await click(/^บันทึก MOCK/);

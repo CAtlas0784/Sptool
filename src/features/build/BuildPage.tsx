@@ -4,13 +4,15 @@ import { api } from '../../api/client';
 import { ApiError } from '../../api/errors';
 import type { CatalogItem, Character, CharacterPatch, Equipment, GearPatch, Motive, Roster, Stat } from '../../api/schemas';
 import { Art } from '../../components/Art';
+import { images } from '../../components/images';
 import { ItemImage } from '../../components/ItemImage';
 import { NumberField, numberProblem } from '../../components/NumberField';
 import { Picker } from '../../components/Picker';
 import { errorText, itemName, useI18n } from '../../i18n/i18n';
 import type { MessageKey } from '../../i18n/messages';
 import { loadLocalCatalog } from '../catalog/localCatalog';
-import { art, elementColor, loadLocalGear, loadoutOf, SLOTS, useCharacterMeta } from '../characters/loadout';
+import { breakFor } from '../characters/breakLevel';
+import { elementColor, loadLocalGear, loadoutOf, SLOTS, useCharacterMeta, useLocalGear } from '../characters/loadout';
 import { recommend, type Missing } from '../characters/recommend';
 import { useSession, useStatus } from '../connection/session';
 import { useGrants } from '../grants/GrantProvider';
@@ -31,7 +33,10 @@ type Edits = { character: CharacterPatch; gear: [string, GearPatch][] };
 
 const slotName = (slot: number) => `slot_${slot}` as MessageKey;
 
-function useEdits(character: Character, roster: Roster, draft: Draft) {
+/** เพดานของทาเลนต์หนึ่งโหนด */
+type TalentMax = (talent: Character['talents'][number]) => number | null | undefined;
+
+function useEdits(character: Character, roster: Roster, draft: Draft, talentMax: TalentMax) {
   const { limits } = roster;
   const patch: CharacterPatch = {};
   let count = 0;
@@ -65,9 +70,9 @@ function useEdits(character: Character, roster: Roster, draft: Draft) {
       count += moved;
     }
   }
-  const talents = character.talents.flatMap(({ id, level: now }) => {
-    const value = changed(draft.talents?.[id], now, 0, limits.talent);
-    return value === undefined ? [] : [{ id, level: value }];
+  const talents = character.talents.flatMap((talent) => {
+    const value = changed(draft.talents?.[talent.id], talent.level, 0, talentMax(talent));
+    return value === undefined ? [] : [{ id: talent.id, level: value }];
   });
   if (talents.length) patch.talents = talents;
 
@@ -97,9 +102,10 @@ function useEdits(character: Character, roster: Roster, draft: Draft) {
 
 function StatList({ stats }: { stats: Stat[] }) {
   const { lang } = useI18n();
+  const names = useLocalGear().stats;
   return stats.map((stat) => (
     <span key={stat.id} className={styles.stat}>
-      <span>{stat.name?.[lang] ?? stat.name?.en ?? stat.id}</span>
+      <span>{stat.name?.[lang] ?? stat.name?.en ?? names[stat.id]?.[lang] ?? stat.id}</span>
       <strong>{stat.value.toLocaleString()}{stat.percent && '%'}</strong>
     </span>
   ));
@@ -121,7 +127,7 @@ function ChoiceList({ type, choices, chosen, empty, onPick }: {
       {choices.map((choice) => (
         <li key={choice.uniqueId}>
           <button type="button" className={styles.choice} aria-pressed={chosen.includes(choice.uniqueId)} onClick={() => onPick(choice.uniqueId)}>
-            {type === 'motive' ? <Art sources={[art.motive(choice.id), art.item(choice.id)]} /> : <span><ItemImage type={type} id={choice.id} /></span>}
+            {type === 'motive' ? <Art sources={[images.motive(choice.id), images.item(choice.id)]} /> : <span><ItemImage type={type} id={choice.id} /></span>}
             <strong>{itemName(choice, lang)}</strong>
             <small>{choice.note}</small>
           </button>
@@ -193,11 +199,14 @@ function Build({ uid, roster, character, draft, setDraft, teammates }: {
   const { t, lang } = useI18n();
   const navigate = useNavigate();
   const meta = useCharacterMeta()[character.id];
+  const localGear = useLocalGear();
   const { limits } = roster;
+  const element = character.element ?? meta?.element;
+  const talentMax: TalentMax = (talent) => talent.max ?? meta?.talents[talent.id] ?? limits.talent;
   const [slot, setSlot] = useState<number>(1);
   const [picking, setPicking] = useState<'motive' | 'gear' | 'loose' | null>(null);
   const [advice, setAdvice] = useState<{ text: MessageKey; missing: Missing[] } | null>(null);
-  const { edits, count, valid } = useEdits(character, roster, draft);
+  const { edits, count, valid } = useEdits(character, roster, draft, talentMax);
   const command = usePlayerCommand(uid, async (session, { character: patch, gear }: Edits) => {
     // ส่งทีละคำสั่ง หยุดที่คำสั่งแรกที่พลาด ส่วนที่บันทึกไปแล้วจะหายจากจำนวนที่แก้เองเมื่อโหลดข้อมูลใหม่
     let last: Awaited<ReturnType<typeof api.editCharacter>> | null = null;
@@ -220,6 +229,24 @@ function Build({ uid, roster, character, draft, setDraft, teammates }: {
   const { motive, slots, loose } = loadoutOf({ motiveId, equipmentIds }, roster);
   const selected = slots[slot - 1] ?? null;
   const looseGear = roster.equipment.filter((item) => !SLOTS.some((entry) => entry === item.slot));
+  /** เปลี่ยนเลเวลแล้วเลื่อนขั้นทะลุตาม ไม่อย่างนั้น PS จะไม่รับ */
+  const editLevel = (text: string) => {
+    const now = Number(draft.breakLevel ?? character.breakLevel);
+    const next = numberProblem(text, 1, limits.level) === null ? breakFor(Number(text), now, limits.breakLevel) : null;
+    edit({ level: text, ...(next !== null && next !== now && { breakLevel: String(next) }) });
+  };
+  const editMotiveLevel = (entry: Motive, text: string) => {
+    const now = Number(draft.gear?.[entry.uniqueId]?.breakLevel ?? entry.breakLevel);
+    const next = numberProblem(text, 1, limits.motiveLevel) === null ? breakFor(Number(text), now, limits.motiveBreakLevel) : null;
+    editGear(entry.uniqueId, { level: text, ...(next !== null && next !== now && { breakLevel: String(next) }) });
+  };
+  const setName = (item: Equipment | undefined) => {
+    const names = item?.set?.name ?? (item?.slot === 5 ? null : localGear.sets[item?.set?.id ?? 0]);
+    return names?.[lang] ?? names?.en;
+  };
+  const talentName = (talent: Character['talents'][number]) => (talent.name ? itemName(talent, lang) : t('talentNode', { id: talent.id }));
+  // Motive ใส่ได้เฉพาะสายเดียวกัน ถ้าไม่มีไฟล์เกมก็แสดงทั้งหมดแล้วให้ PS ตัดสิน
+  const fitsMotive = ({ id }: Motive) => meta?.identity == null || localGear.motives[id] === undefined || localGear.motives[id] === meta.identity;
   const levelBad = numberProblem(level, 1, limits.level) !== null;
   const top = limits.level ?? null;
   const motiveDraft = motive && draft.gear?.[motive.uniqueId];
@@ -235,13 +262,13 @@ function Build({ uid, roster, character, draft, setDraft, teammates }: {
     return other && t('wornBy', { name: itemName(other, lang) });
   };
   const motiveNote = (entry: Motive) => [`${t('level')} ${entry.level}`, `${t('refine')} ${entry.refine}`, wearer(entry.uniqueId)].filter(Boolean).join(', ');
-  const gearNote = (item: Equipment) => [item.set?.name?.[lang], item.level != null && `${t('level')} ${item.level}`, wearer(item.uniqueId)].filter(Boolean).join(', ');
+  const gearNote = (item: Equipment) => [setName(item), item.level != null && `${t('level')} ${item.level}`, wearer(item.uniqueId)].filter(Boolean).join(', ');
 
   const maxOut = () => {
     const change: Draft = {};
     if (limits.level != null) change.level = String(limits.level);
     if (limits.breakLevel != null) change.breakLevel = String(limits.breakLevel);
-    if (limits.talent != null) change.talents = Object.fromEntries(character.talents.map(({ id }) => [id, String(limits.talent)]));
+    change.talents = Object.fromEntries(character.talents.map((talent) => [talent.id, String(talentMax(talent) ?? talent.level)]));
     if (motive) {
       const next = { ...motiveDraft };
       if (limits.motiveLevel != null) next.level = String(limits.motiveLevel);
@@ -268,7 +295,7 @@ function Build({ uid, roster, character, draft, setDraft, teammates }: {
   return (
     <form
       className={styles.build}
-      style={{ '--c': elementColor(character.element ?? meta?.element) } as CSSProperties}
+      style={{ '--c': elementColor(element) } as CSSProperties}
       noValidate
       onSubmit={(event) => {
         event.preventDefault();
@@ -285,8 +312,9 @@ function Build({ uid, roster, character, draft, setDraft, teammates }: {
           {t('backToBoard')}
         </Link>
         <h1 style={{ '--n': Math.max(5, name.length) } as CSSProperties}>{name}</h1>
-        <Art key={character.id} className={styles.hero} sources={[art.full(character.id), art.bust(character.id), art.head(character.id)]} />
+        <Art key={character.id} className={styles.hero} sources={[images.full(character.id), images.bust(character.id), images.head(character.id)]} />
         <div className={styles.level}>
+          {element && __ITEM_IMAGES__ && <img className={styles.element} src={images.element(element)} alt="" onError={(event) => { event.currentTarget.hidden = true; }} />}
           <label>
             <span>{t('level')}</span>
             <input
@@ -294,7 +322,7 @@ function Build({ uid, roster, character, draft, setDraft, teammates }: {
               value={level}
               aria-invalid={levelBad}
               aria-describedby={levelBad ? 'level-problem' : undefined}
-              onChange={(event) => edit({ level: event.target.value.trim() })}
+              onChange={(event) => editLevel(event.target.value.trim())}
             />
           </label>
           {levelBad && <p id="level-problem" className={styles.problem}>{top !== null && Number(level) > top ? t('levelTooHigh', { max: top }) : t('levelInvalid', { min: 1 })}</p>}
@@ -307,7 +335,7 @@ function Build({ uid, roster, character, draft, setDraft, teammates }: {
                 value={Number(level) || 1}
                 aria-label={t('level')}
                 style={{ '--at': ((Number(level) || 1) - 1) / Math.max(1, top - 1) } as CSSProperties}
-                onChange={(event) => edit({ level: event.target.value })}
+                onChange={(event) => editLevel(event.target.value)}
               />
               <span className={styles.marks} aria-hidden="true"><span>1</span><span>{top}</span></span>
             </>
@@ -323,7 +351,7 @@ function Build({ uid, roster, character, draft, setDraft, teammates }: {
                 aria-label={itemName(mate, lang)}
                 onClick={() => navigate(`/characters/${mate.id}`, { replace: true })}
               >
-                <Art sources={[art.head(mate.id), art.bust(mate.id)]} />
+                <Art sources={[images.head(mate.id), images.bust(mate.id)]} />
               </button>
             ))}
           </nav>
@@ -332,7 +360,7 @@ function Build({ uid, roster, character, draft, setDraft, teammates }: {
 
       <section className={styles.pane}>
         <div className={styles.motive}>
-          {motive && <Art key={motive.id} sources={[art.motive(motive.id), art.item(motive.id)]} />}
+          {motive && <Art key={motive.id} sources={[images.motive(motive.id), images.item(motive.id)]} />}
           <div className={styles.motiveText}>
             <h2>{motive ? itemName(motive, lang) : t('noMotive')}</h2>
             {motive && (
@@ -343,7 +371,7 @@ function Build({ uid, roster, character, draft, setDraft, teammates }: {
                     inputMode="numeric"
                     value={motiveDraft?.level ?? String(motive.level)}
                     aria-invalid={numberProblem(motiveDraft?.level ?? String(motive.level), 1, limits.motiveLevel) !== null}
-                    onChange={(event) => editGear(motive.uniqueId, { level: event.target.value.trim() })}
+                    onChange={(event) => editMotiveLevel(motive, event.target.value.trim())}
                   />
                 </label>
                 {limits.motiveRefine != null && (
@@ -368,7 +396,7 @@ function Build({ uid, roster, character, draft, setDraft, teammates }: {
         </div>
 
         <div className={styles.set}>
-          <h2>{main?.item.set?.name?.[lang] ?? main?.item.set?.name?.en ?? t('equipment')}</h2>
+          <h2>{setName(main?.item) ?? t('equipment')}</h2>
           {main && <span>{t('setPieces', { count: main.count })}</span>}
           {looseGear.length > 0 && <button type="button" onClick={() => setPicking('loose')}>{t('otherGear')} ({loose.length}/{looseGear.length})</button>}
         </div>
@@ -404,15 +432,28 @@ function Build({ uid, roster, character, draft, setDraft, teammates }: {
           <summary>{t('growth')}</summary>
           <div className="fields">
             <NumberField label={t('breakLevel')} value={draft.breakLevel ?? String(character.breakLevel)} min={0} max={limits.breakLevel} onChange={(value) => edit({ breakLevel: value })} />
-            {character.talents.map((talent) => (
+            {character.talents.filter((talent) => talentMax(talent) !== 1).map((talent) => (
               <NumberField
                 key={talent.id}
-                label={itemName(talent, lang)}
+                label={talentName(talent)}
                 value={draft.talents?.[talent.id] ?? String(talent.level)}
                 min={0}
-                max={limits.talent}
+                max={talentMax(talent)}
                 onChange={(value) => edit({ talents: { ...draft.talents, [talent.id]: value } })}
               />
+            ))}
+          </div>
+          {/* โหนดที่มีขั้นเดียวคือเปิดหรือไม่เปิด */}
+          <div className={styles.nodes}>
+            {character.talents.filter((talent) => talentMax(talent) === 1).map((talent) => (
+              <label key={talent.id}>
+                <input
+                  type="checkbox"
+                  checked={(draft.talents?.[talent.id] ?? String(talent.level)) !== '0'}
+                  onChange={(event) => edit({ talents: { ...draft.talents, [talent.id]: event.target.checked ? '1' : '0' } })}
+                />
+                {talentName(talent)}
+              </label>
             ))}
           </div>
         </details>
@@ -439,7 +480,7 @@ function Build({ uid, roster, character, draft, setDraft, teammates }: {
           {motive && <button type="button" onClick={() => { edit({ motiveId: null }); setPicking(null); }}>{t('takeOff')}</button>}
           <ChoiceList
             type="motive"
-            choices={roster.motives.map((entry) => ({ ...entry, note: motiveNote(entry) }))}
+            choices={roster.motives.filter(fitsMotive).map((entry) => ({ ...entry, note: motiveNote(entry) }))}
             chosen={motiveId ? [motiveId] : []}
             empty={t('emptyCategory')}
             onPick={(uniqueId) => { edit({ motiveId: uniqueId }); setPicking(null); }}

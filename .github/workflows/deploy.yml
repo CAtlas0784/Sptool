@@ -1,0 +1,125 @@
+name: Deploy
+
+# Gitea เป็นต้นฉบับ GitHub เป็นสำเนา ไฟล์นี้จึงไม่ commit อะไรกลับ และทำงานเฉพาะบน GitHub
+#
+# ค่าที่ตั้งใน Settings > Secrets and variables > Actions (ไม่ตั้งก็ผ่าน แค่ข้ามส่วนนั้น)
+#   IMAGES_DEPLOY_KEY                              deploy key แบบอ่านอย่างเดียวของ repo รูป
+#                                                  ตั้งแล้วรูปเกมจะเปิดดูได้จากเว็บที่ deploy
+#   VERCEL_TOKEN, VERCEL_ORG_ID, VERCEL_PROJECT_ID สำหรับ Vercel
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy
+  cancel-in-progress: true
+
+env:
+  IMAGE_REPO: Argent-evidence/evidence
+  # เว็บที่ deploy คุยกับ PS ในเครื่องของคนที่เปิดเว็บ ห้ามใส่ token
+  VITE_PS_URL: http://127.0.0.1:31004
+
+jobs:
+  check:
+    if: github.server_url == 'https://github.com'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+
+  pages-build:
+    needs: check
+    runs-on: ubuntu-latest
+    env:
+      IMAGES_DEPLOY_KEY: ${{ secrets.IMAGES_DEPLOY_KEY }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - name: Get the game images
+        if: env.IMAGES_DEPLOY_KEY != ''
+        uses: actions/checkout@v7
+        with:
+          repository: ${{ env.IMAGE_REPO }}
+          ssh-key: ${{ secrets.IMAGES_DEPLOY_KEY }}
+          persist-credentials: false
+          path: .images
+          sparse-checkout: |
+            /*
+            !/ui/
+          sparse-checkout-cone-mode: false
+      - uses: actions/configure-pages@v6
+        id: pages
+      - run: npm ci
+      - run: npm run build
+        env:
+          BASE_PATH: ${{ steps.pages.outputs.base_path }}
+      # Pages ไม่มี rewrite ใช้ 404.html ให้เปิดลิงก์ของหน้าย่อยตรงๆ ได้
+      - run: cp dist/index.html dist/404.html
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+
+  pages:
+    needs: pages-build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v5
+        id: deployment
+
+  vercel:
+    needs: check
+    runs-on: ubuntu-latest
+    env:
+      IMAGES_DEPLOY_KEY: ${{ secrets.IMAGES_DEPLOY_KEY }}
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+    steps:
+      - name: Skip without Vercel secrets
+        if: env.VERCEL_TOKEN == ''
+        run: echo "::notice::VERCEL_TOKEN is not set, so Vercel is skipped."
+      - if: env.VERCEL_TOKEN != ''
+        uses: actions/checkout@v7
+      - if: env.VERCEL_TOKEN != ''
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - name: Get the game images
+        if: env.VERCEL_TOKEN != '' && env.IMAGES_DEPLOY_KEY != ''
+        uses: actions/checkout@v7
+        with:
+          repository: ${{ env.IMAGE_REPO }}
+          ssh-key: ${{ secrets.IMAGES_DEPLOY_KEY }}
+          persist-credentials: false
+          path: .images
+          sparse-checkout: |
+            /*
+            !/ui/
+          sparse-checkout-cone-mode: false
+      - name: Build and deploy
+        if: env.VERCEL_TOKEN != ''
+        run: |
+          npm install --global vercel@69
+          vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
+          vercel build --prod --token="$VERCEL_TOKEN"
+          vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN"

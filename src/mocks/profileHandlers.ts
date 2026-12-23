@@ -118,7 +118,7 @@ export function createProfileHandlers({ ok, fail, denied, findPlayer, inventorie
       level: known.level,
       set: { id: known.setId, name: known.slot === 5 ? null : gear.sets[known.setId] ?? null },
       mainStats: MAIN.slice(known.slot - 1, known.slot),
-      subStats: [MAIN[3], stat('critdmg', 'ดาเมจคริติคอล', 'CRIT DMG', 25)],
+      subStats: [MAIN[3], stat('ATK_CriticalDamage', 'ดาเมจคริติคอล', 'CRIT DMG', 25)],
     };
   };
 

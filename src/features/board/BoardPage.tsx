@@ -2,10 +2,11 @@ import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import type { Character, Roster, Teams } from '../../api/schemas';
 import { Art } from '../../components/Art';
+import { images } from '../../components/images';
 import { ItemImage } from '../../components/ItemImage';
 import { itemName, useI18n } from '../../i18n/i18n';
 import { useFavorites } from '../characters/favorites';
-import { art, elementColor, loadoutOf, useCharacterMeta } from '../characters/loadout';
+import { elementColor, loadoutOf, useCharacterMeta } from '../characters/loadout';
 import { useStatus } from '../connection/session';
 import { useRoster, useTeams } from '../players/command';
 import { PlayerPage, QueryView } from '../players/PlayerPage';
@@ -21,7 +22,7 @@ function Photo({ character, roster, color, name }: { character: Character; roste
   return (
     <span className={styles.photo}>
       <span className={styles.portrait} style={{ backgroundColor: color }}>
-        <Art sources={[art.bust(character.id), art.head(character.id)]} />
+        <Art sources={[images.bust(character.id), images.head(character.id)]} />
       </span>
       <span className={styles.caption}><span>{name}</span><span>{character.level}</span></span>
       <span className={styles.gear}>
@@ -54,8 +55,8 @@ function Pinboard({ members, roster }: { members: Character[]; roster: Roster })
           name: itemName(character, lang),
           level: character.level,
           color: elementColor(character.element ?? meta[character.id]?.element),
-          art: __ITEM_IMAGES__ ? [art.bust(character.id), art.head(character.id)] : [],
-          gear: [motive, ...slots, ...loose].map((piece) => piece && art.item(piece.id)),
+          art: __ITEM_IMAGES__ ? [images.bust(character.id), images.head(character.id)] : [],
+          gear: [motive, ...slots, ...loose].map((piece) => piece && images.item(piece.id)),
         };
       }),
     [members, roster, meta, lang],
@@ -129,6 +130,8 @@ function Board({ roster, teams }: { roster: Roster; teams: Teams | null }) {
   const { t, lang } = useI18n();
   const { favorites } = useFavorites();
   const [chosen, setChosen] = useState<number | null>(null);
+  // ทีมว่างไม่มีอะไรให้ดูบนกระดาน จัดคนเข้าได้ที่หน้าจัดทีม
+  const filled = teams?.teams.filter(({ characterIds, id }) => characterIds.length > 0 || id === teams.activeTeamId) ?? [];
   const team = teams?.teams.find(({ id }) => id === (chosen ?? teams.activeTeamId)) ?? teams?.teams[0];
   // PS ที่ยังไม่มีทีม แสดงสี่ตัวแรกแทน
   const ids = team?.characterIds ?? roster.characters.slice(0, 4).map(({ id }) => id);
@@ -146,9 +149,9 @@ function Board({ roster, teams }: { roster: Roster; teams: Teams | null }) {
       <h1 className="visually-hidden">{t('navCharacters')}</h1>
       {members.length ? <Pinboard members={members} roster={roster} /> : <p className={`notice ${styles.none}`}>{t(roster.characters.length ? 'teamEmpty' : 'charactersEmpty')}</p>}
       <div className={styles.foot}>
-        {teams && teams.teams.length > 0 && (
+        {filled.length > 0 && (
           <div className={`sheet ${styles.teams}`} role="group" aria-label={t('navTeams')}>
-            {teams.teams.map(({ id }) => (
+            {filled.map(({ id }) => (
               <button key={id} type="button" aria-pressed={id === team?.id} onClick={() => setChosen(id)} aria-label={t('team', { id })}>
                 {id === team?.id ? t('team', { id }) : id}
               </button>
@@ -160,7 +163,7 @@ function Board({ roster, teams }: { roster: Roster; teams: Teams | null }) {
             {others.map((character) => (
               <li key={character.id}>
                 <Link to={`/characters/${character.id}`} aria-label={`${itemName(character, lang)} ${t('level')} ${character.level}`}>
-                  <Art sources={[art.head(character.id), art.bust(character.id)]} />
+                  <Art sources={[images.head(character.id), images.bust(character.id)]} />
                   <span>{character.level}</span>
                 </Link>
               </li>

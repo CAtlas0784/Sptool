@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { z } from 'zod';
+import { images } from '../../components/images';
 import { catalogItemSchema, type CatalogItem } from '../../api/schemas';
 
 /** ชื่อและเพดานจากไฟล์เกมในเครื่อง ใช้แทนเฉพาะตอนที่ PS ไม่มีข้อมูลให้ PS ยังเป็นคนตัดสินว่าเสกได้หรือไม่ */
@@ -7,7 +8,7 @@ const localCatalogSchema = z.object({ gameVersion: z.string(), items: z.array(ca
 
 export async function loadLocalCatalog(): Promise<CatalogItem[]> {
   if (!__ITEM_IMAGES__) return [];
-  const response = await fetch('/item-images/catalog.json');
+  const response = await fetch(images.data('catalog'));
   return response.ok ? localCatalogSchema.parse(await response.json()).items : [];
 }
 

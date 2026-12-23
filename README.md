@@ -38,22 +38,28 @@ npm run dev
 ถ้าใส่ที่อยู่ไฟล์ `sptool.token` ของ PS ใน `PS_TOKEN_FILE` ด้วย dev server จะแนบ token ให้เอง ไม่ต้องกรอกในเว็บ
 ถ้าไม่ใส่ ยังเปิดดูหน้าเว็บได้ แต่ต้องกรอก token ที่ป้ายสถานะมุมขวาบนก่อนโหลดข้อมูลหรือเสก
 
-## รูปไอเทม
+## รูปเกม
 
-ใส่ที่อยู่โฟลเดอร์รูปใน `ITEM_IMAGE_DIR` จัดไฟล์เป็น `item/<id>.png`, `character/<id>.png` และ `monster/<id>.png` ไม่มีรูปก็ใช้ไอคอนกลางให้เอง
+รูปทั้งหมดอยู่ใน repo private [Argent-evidence/evidence](https://github.com/Argent-evidence/evidence) ไม่อยู่ใน repo นี้ ถ้ามีสิทธิ์อ่าน ให้รัน
 
-ไฟล์เสริมของกระดานและหน้าปั้นบิลด์ ไม่มีก็ใช้งานได้:
+```powershell
+npm run images
+```
 
-| ไฟล์ | ใช้ทำอะไร |
-|---|---|
-| `bust/<id>.webp`, `full/<id>.webp` | ภาพครึ่งตัวและเต็มตัวของตัวละคร |
-| `motive/<id>.webp` | ภาพใหญ่ของ Motive |
-| `characters.json` | ธาตุ และลำดับอุปกรณ์ที่เกมแนะนำ |
-| `gear.json` | ช่อง เซ็ต และเลเวลของอุปกรณ์แต่ละ ID |
+จะได้โฟลเดอร์ `.images` แล้วเว็บใช้ให้เอง รันซ้ำเพื่ออัปเดต ไม่มีรูปก็ใช้งานได้ โดยใช้ไอคอนกลางแทน
+ถ้าเก็บไว้ที่อื่น ใส่ที่อยู่ใน `ITEM_IMAGE_DIR` ถ้าไม่อยากใช้รูป ให้ตั้งเป็นค่าว่าง (จะได้ไอเทม MOCK กรณีพิเศษด้านบนด้วย)
 
-ถ้ามี `catalog.json` ในโฟลเดอร์เดียวกัน เว็บจะใช้ค้นชื่อไอเทม ตัวละคร และมอนสเตอร์ ระหว่างที่ PS ยังไม่มี `/catalog`
-อยากลองไอเทม MOCK กรณีพิเศษด้านบน ให้ปล่อย `ITEM_IMAGE_DIR` ว่างไว้
-รูปเป็นของเกม ห้ามเอาขึ้น repo
+## Deploy
+
+[deploy.yml](.github/workflows/deploy.yml) ตรวจ lint และ test แล้วขึ้น GitHub Pages กับ Vercel ทุกครั้งที่ `main` เปลี่ยน
+
+| Secret ใน GitHub | ใช้ทำอะไร | ถ้าไม่ตั้ง |
+|---|---|---|
+| `IMAGES_DEPLOY_KEY` | deploy key แบบอ่านอย่างเดียวของ repo รูป **ตั้งแล้วใครเปิดเว็บก็เห็นรูปเกมได้** | เว็บใช้ไอคอนกลาง |
+| `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` | ขึ้น Vercel | ข้าม Vercel |
+
+GitHub Pages ต้องตั้ง Settings > Pages > Source เป็น **GitHub Actions**
+เว็บที่ deploy ต่อ PS ที่ `http://127.0.0.1:31004` ในเครื่องของคนที่เปิดเว็บ จะใช้ได้เมื่อ PS เปิด CORS ให้ที่อยู่ของเว็บนั้น
 
 ## ตรวจงาน
 

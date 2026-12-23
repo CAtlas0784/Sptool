@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
 import type { Character, Roster } from './api/schemas';
+import { breakFor } from './features/characters/breakLevel';
 import { recommend } from './features/characters/recommend';
 
 const piece = (uniqueId: string, slot: number, setId: number, level = 70) => ({
@@ -7,7 +8,7 @@ const piece = (uniqueId: string, slot: number, setId: number, level = 70) => ({
 });
 const character = (id: number, equipmentIds: string[] = []): Character => ({ id, level: 1, breakLevel: 0, motiveId: null, equipmentIds, talents: [] });
 const roster = (equipment: Roster['equipment'], ...characters: Character[]): Roster => ({ characters, motives: [], equipment, limits: {} });
-const meta = { element: null, motives: [], records: [19, 1], suits: [1, 11, 13] };
+const meta = { element: null, motives: [], records: [19, 1], suits: [1, 11, 13], talents: {} };
 const suit = (name: string, setId: number) => [1, 2, 3, 4].map((slot) => piece(`${name}${slot}`, slot, setId));
 
 test('เลือกเซ็ตครบสี่ชิ้นก่อนชิ้นเดี่ยวอันดับสูงกว่า และบอกช่องที่ยังไม่ได้อันดับแรก', () => {
@@ -33,4 +34,13 @@ test('เกมไม่มีคำแนะนำ ไม่เดาให้'
   const me = character(1);
   expect(recommend(me, roster(suit('a', 1), me), undefined)).toBeNull();
   expect(recommend(me, roster(suit('a', 1), me), { ...meta, records: [], suits: [] })).toBeNull();
+});
+
+test('ขั้นทะลุตามเลเวล: ไม่เปลี่ยนถ้ายังอยู่ในช่วง และไม่เกินเพดานของ PS', () => {
+  expect(breakFor(20, 0, 6)).toBe(0);
+  expect(breakFor(20, 1, 6)).toBe(1);
+  expect(breakFor(80, 0, 6)).toBe(6);
+  expect(breakFor(5, 6, 6)).toBe(0);
+  expect(breakFor(80, 0, 3)).toBeNull();
+  expect(breakFor(999, 0, null)).toBeNull();
 });

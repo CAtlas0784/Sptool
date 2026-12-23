@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { images } from './images';
 
 /** ไอคอนกลางตามหมวด วาดเอง ไม่ใช้ภาพจากเกม */
 const paths: Record<string, string> = {
@@ -13,7 +14,7 @@ export function ItemImage({ type, id }: { type: string; id: number }) {
   if (__ITEM_IMAGES__ && !missing) {
     return (
       <img
-        src={`/item-images/${type === 'character' || type === 'monster' ? type : 'item'}/${id}.png`}
+        src={type === 'character' ? images.head(id) : type === 'monster' ? images.monster(id) : images.item(id)}
         alt=""
         loading="lazy"
         onError={() => setMissing(true)}
