@@ -5,7 +5,6 @@ import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { App } from './App';
 import type { Profile } from './api/schemas';
-import { MOCK_TOKEN } from './mocks/data';
 import { server } from './test/server';
 
 const show = (path: string) => render(<MemoryRouter initialEntries={[path]}><App /></MemoryRouter>);
@@ -78,17 +77,16 @@ test('ตัวละครทั้งหมด: ปักหมุด ค้�
   expect(screen.getByText('เลเวล 80')).toBeInTheDocument();
 });
 
-test('Sync: ไม่ต่อ PS บอกทางไปเชื่อมต่อ', async () => {
+test('Sync: PS ปิดอยู่ บอกให้เปิดในหน้าเดิม', async () => {
   offline();
   show('/sync');
-  expect(within(await screen.findByRole('main')).getByRole('link', { name: 'เชื่อมต่อ PS' })).toHaveAttribute('href', '/connect');
+  expect(await screen.findByRole('alert')).toHaveTextContent('ไม่เจอ PS');
 });
 
 const psProfile = async () =>
-  ((await (await fetch('http://localhost/sptool/v1/players/10001/profile', { headers: { Authorization: `Bearer ${MOCK_TOKEN}` } })).json()) as { data: Profile }).data;
+  ((await (await fetch('http://localhost/sptool/v1/players/10001/profile')).json()) as { data: Profile }).data;
 
 test('Sync: โชว์สิ่งที่จะเปลี่ยนก่อนส่ง ส่งแล้วของใน PS ที่ไม่เกี่ยวไม่เปลี่ยน', async () => {
-  sessionStorage.setItem('sptool.token', MOCK_TOKEN);
   const before = await psProfile();
   const page = show('/characters/1001');
   await fill('เลเวล', '30');

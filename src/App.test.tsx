@@ -2,15 +2,13 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw/http';
 import { MemoryRouter } from 'react-router-dom';
-import { expect, test, vi } from 'vitest';
+import { expect, test } from 'vitest';
 import { App } from './App';
-import { MOCK_TOKEN } from './mocks/data';
 import { server } from './test/server';
 
 const GRANTS = '*/sptool/v1/players/:uid/grants';
 
-function open(token: string | null = MOCK_TOKEN, path = '/items') {
-  if (token) sessionStorage.setItem('sptool.token', token);
+function open(path = '/items') {
   return render(<MemoryRouter initialEntries={[path]}><App /></MemoryRouter>);
 }
 
@@ -30,57 +28,36 @@ const pick = async (uid: string) =>
 const add = async (id: number) => userEvent.click(await screen.findByRole('button', { name: new RegExp(`ใส่ตะกร้า .*ID ${id}$`) }));
 const grantButton = () => screen.getByRole('button', { name: /^เสก \d+ รายการ$/ });
 
-test('เปิดเว็บโดยไม่มี token: เข้าหน้าเสกของได้เลย และบอกทางไปเชื่อมต่อ', async () => {
-  open(null);
-  expect(await screen.findByText('ใส่ token ของ PS เพื่อโหลดข้อมูลและเสกของ')).toBeInTheDocument();
+test('PS ปิดอยู่: ยังเข้าหน้าเสกของได้ และบอกทางไปเชื่อมต่อ', async () => {
+  server.use(http.all('*/sptool/v1/*', () => HttpResponse.error()));
+  open();
+  expect(await screen.findByText('เปิด PS แล้วต่อ เพื่อโหลดข้อมูลและเสกของ')).toBeInTheDocument();
   expect(screen.getByRole('searchbox')).toBeInTheDocument();
   // หน้าที่อ่านจาก PS ไม่อยู่ในเมนูจนกว่าจะต่อได้
   expect(screen.queryByRole('link', { name: 'ของในตัว' })).not.toBeInTheDocument();
 });
 
-test('PS ไม่ขอ token จากเว็บ (proxy แนบให้): ใช้ได้โดยไม่ต้องกรอก', async () => {
-  server.use(
-    http.get('*/sptool/v1/players', ({ request }) => {
-      expect(request.headers.has('Authorization')).toBe(false);
-      return HttpResponse.json({ ok: true, requestId: 'r', data: [{ uid: 10001, name: null, online: true }] });
-    }),
-    http.get('*/sptool/v1/status', () =>
-      HttpResponse.json({ ok: true, requestId: 'r', data: { apiVersion: '1', gameVersion: 'MOCK', features: ['grants'] } }),
-    ),
-    http.get('*/sptool/v1/catalog', () => HttpResponse.json({ ok: true, requestId: 'r', data: { gameVersion: 'MOCK', types: [] } })),
-    http.get('*/sptool/v1/catalog/:type', () =>
-      HttpResponse.json({ ok: true, requestId: 'r', data: { items: [], page: 1, pageSize: 24, total: 0 } }),
-    ),
-  );
-  open(null);
+test('เปิดเว็บแล้วต่อ PS ให้เอง โดยไม่ส่ง Authorization', async () => {
+  const seen: boolean[] = [];
+  server.events.on('request:start', ({ request }) => { seen.push(request.headers.has('Authorization')); });
+  open();
   expect(await screen.findByRole('link', { name: '● เชื่อมต่อแล้ว' })).toBeInTheDocument();
   await pick('10001');
+  expect(seen).not.toContain(true);
 });
 
-test('เชื่อมต่อ: token ผิดแจ้ง error แล้วใส่ใหม่จนสำเร็จ', async () => {
-  open(null, '/connect');
-  const token = await screen.findByLabelText('Token');
-  await userEvent.type(token, 'wrong{Enter}');
-  expect(await screen.findByRole('alert')).toHaveTextContent('Token ไม่ถูกต้อง');
-  await userEvent.clear(token);
-  await userEvent.type(token, `${MOCK_TOKEN}{Enter}`);
-  expect(await screen.findByRole('heading', { name: 'Sync' })).toBeInTheDocument();
-  await userEvent.click(screen.getByRole('link', { name: 'เสกของ' }));
-  expect(await screen.findByText('37 รายการ')).toBeInTheDocument();
-  expect(JSON.stringify(localStorage)).not.toContain(MOCK_TOKEN);
+test('หน้า Sync: PS ปิดอยู่บอกให้เปิด แล้วลองใหม่ต่อได้', async () => {
+  server.use(http.get('*/sptool/v1/status', () => HttpResponse.error(), { once: true }));
+  open('/connect');
+  expect(await screen.findByRole('alert')).toHaveTextContent('ไม่เจอ PS');
+  await userEvent.click(screen.getByRole('button', { name: 'ลองใหม่' }));
+  expect(await screen.findByRole('link', { name: '● เชื่อมต่อแล้ว' })).toBeInTheDocument();
 });
 
-test('เชื่อมต่อ: PS ปิดอยู่', async () => {
-  server.use(http.get('*/sptool/v1/*', () => HttpResponse.error()));
-  open(null, '/connect');
-  await userEvent.type(await screen.findByLabelText('Token'), 'x{Enter}');
-  expect(await screen.findByRole('alert')).toHaveTextContent('ต่อ PS ไม่ได้');
-});
-
-test('token หมดอายุระหว่างใช้งาน แจ้งในหน้าเดิมและล้าง token', async () => {
-  open('expired');
-  expect(await screen.findByText('Token ไม่ถูกต้องหรือหมดอายุ')).toBeInTheDocument();
-  expect(sessionStorage.getItem('sptool.token')).toBeNull();
+test('PS รุ่นเก่าที่ยังขอ token: บอกให้เปิดรุ่นล่าสุด', async () => {
+  server.use(http.get('*/sptool/v1/status', () => new HttpResponse(null, { status: 401 })));
+  open('/sync');
+  expect(await screen.findByRole('alert')).toHaveTextContent('PS ที่เปิดอยู่เป็นรุ่นเก่า');
 });
 
 test.each([
@@ -207,7 +184,7 @@ test('เน็ตหลุด: ล็อกตะกร้า แล้วล�
   expect(sessionStorage.getItem('sptool.pendingGrant')).toBeNull();
 });
 
-test('401 ตอนลองใหม่ ยังล็อกคำสั่งเดิมไว้หลังเชื่อมต่อใหม่', async () => {
+test('401 ตอนลองใหม่ ยังล็อกคำสั่งเดิมไว้ให้ลองอีกครั้ง', async () => {
   open();
   await pick('10001');
   await add(900101);
@@ -215,10 +192,7 @@ test('401 ตอนลองใหม่ ยังล็อกคำสั่ง
   const retry = await screen.findByRole('button', { name: 'ลองใหม่ด้วยคำสั่งเดิม' });
   server.use(http.post(GRANTS, () => new HttpResponse(null, { status: 401 }), { once: true }));
   await userEvent.click(retry);
-  await userEvent.click((await screen.findAllByRole('link', { name: 'เชื่อมต่อ PS' }))[0] as HTMLElement);
-  await userEvent.type(await screen.findByLabelText('Token'), `${MOCK_TOKEN}{Enter}`);
-  await screen.findByRole('heading', { name: 'Sync' });
-  await userEvent.click(screen.getByRole('link', { name: 'เสกของ' }));
+  await screen.findByText(/PS ที่เปิดอยู่เป็นรุ่นเก่า/);
   await userEvent.click(await screen.findByRole('button', { name: 'ลองใหม่ด้วยคำสั่งเดิม' }));
   expect(await screen.findByText('0 → 1')).toBeInTheDocument();
 });
@@ -258,16 +232,4 @@ test('เสกแล้วเห็นใน inventory และของซ้
   await screen.findByText('0 → 2');
   await userEvent.click(screen.getByRole('link', { name: 'ของในตัว' }));
   expect(await screen.findAllByRole('cell', { name: /MOCK ซ้อนไม่ได้/ })).toHaveLength(2);
-});
-
-test('token ไม่ถูกเขียนลง console หรือ URL', async () => {
-  const log = vi.spyOn(console, 'log');
-  const sent = recordGrants();
-  open();
-  await pick('10001');
-  await add(900201);
-  await userEvent.click(grantButton());
-  await screen.findByText('0 → 1');
-  expect(JSON.stringify(log.mock.calls)).not.toContain(MOCK_TOKEN);
-  expect(sent[0]?.url).not.toContain(MOCK_TOKEN);
 });

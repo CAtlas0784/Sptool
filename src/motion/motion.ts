@@ -22,7 +22,7 @@ export function useCommitSignal() {
 }
 
 /** ลำดับของหน้าบนผนัง กล้องแพนไปทางขวาเมื่อไปหน้าที่อยู่ถัดไป */
-const ORDER = ['/characters', '/teams', '/items', '/inventory', '/sync', '/account', '/profile', '/console', '/connect', '/backup'];
+const ORDER = ['/characters', '/teams', '/items', '/inventory', '/sync', '/account', '/profile', '/console', '/backup'];
 const placeOf = (path: string) => {
   const at = ORDER.findIndex((entry) => path.startsWith(entry));
   return at < 0 ? 0 : at;

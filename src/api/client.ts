@@ -10,8 +10,6 @@ import {
   grantResultSchema,
   inventorySchema,
   okSchema,
-  pairingSchema,
-  pairingStartSchema,
   playerSchema,
   profileSchema,
   rosterSchema,
@@ -28,8 +26,7 @@ import {
   type TeamPatch,
 } from './schemas';
 
-/** token เป็น null เมื่อยังไม่ได้ใส่ หรือเมื่อ proxy ในเครื่องแนบให้เอง */
-export type Session = { baseUrl: string; token: string | null };
+export type Session = { baseUrl: string };
 
 const API_PATH = '/sptool/v1';
 
@@ -51,10 +48,7 @@ async function request<T extends z.ZodType>(
   let response: Response;
   let text: string;
   try {
-    response = await fetch(session.baseUrl + API_PATH + path, {
-      ...init,
-      headers: { ...init.headers, ...(session.token && { Authorization: `Bearer ${session.token}` }) },
-    });
+    response = await fetch(session.baseUrl + API_PATH + path, init);
     text = await response.text();
   } catch (error) {
     if (init.signal?.aborted) throw error;
@@ -95,12 +89,6 @@ const send = (method: 'POST' | 'PATCH' | 'PUT', body: unknown, headers: Record<s
 const player = (uid: string) => `/players/${encodeURIComponent(uid)}`;
 
 export const api = {
-  startPairing: (baseUrl: string, signal: AbortSignal) =>
-    request({ baseUrl, token: null }, '/pair', pairingStartSchema, { method: 'POST', signal }),
-
-  pairing: (baseUrl: string, id: string, signal: AbortSignal) =>
-    request({ baseUrl, token: null }, `/pair/${encodeURIComponent(id)}`, pairingSchema, { signal }),
-
   status: (session: Session, signal?: AbortSignal) =>
     request(session, '/status', statusSchema, { signal: signal ?? null }),
 

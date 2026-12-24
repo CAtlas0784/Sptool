@@ -1,10 +1,10 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
 import { api } from '../../api/client';
 import { ApiError } from '../../api/errors';
 import { errorText, itemName, useI18n } from '../../i18n/i18n';
 import { useWorkspace } from '../../workspace/WorkspaceProvider';
+import { ConnectPanel } from '../connection/ConnectPanel';
 import { useSession, useStatus } from '../connection/session';
 import { grantOutcome } from '../grants/outcome';
 import { useGrants } from '../grants/GrantProvider';
@@ -130,20 +130,14 @@ function Unlock({ uid }: { uid: string }) {
 
 export function SyncPage() {
   const { t } = useI18n();
-  const { needsToken } = useSession();
   const { uid } = useGrants();
   const status = useStatus();
   const features = status.data?.features;
-  const connected = status.isSuccess && !needsToken;
+  const connected = status.isSuccess;
   return (
     <main className="page">
       <h1>{t('navSync')}</h1>
-      {!connected ? (
-        <div className={`sheet ${styles.sync}`}>
-          <p>{t('syncOffline')}</p>
-          <Link to="/connect" className="button primary">{t('connectTitle')}</Link>
-        </div>
-      ) : !features?.includes('profile') ? <p className="notice">{t('notSupported')}</p> : (
+      {!connected ? <ConnectPanel /> : !features?.includes('profile') ? <p className="notice">{t('notSupported')}</p> : (
         <>
           <div className={styles.player}><PlayerSelect /></div>
           {uid && <Sync key={uid} uid={uid} />}

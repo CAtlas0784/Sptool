@@ -96,9 +96,9 @@ function InventoryTable({ uid, inventory: { items } }: { uid: string; inventory:
 }
 
 function InventoryLoader({ uid }: { uid: string }) {
-  const { session, needsToken } = useSession();
+  const { session, offline } = useSession();
   const inventory = useQuery({
-    enabled: !needsToken,
+    enabled: !offline,
     queryKey: ['inventory', session.baseUrl, uid],
     queryFn: ({ signal }) => api.inventory(session, uid, signal),
     refetchOnMount: 'always',

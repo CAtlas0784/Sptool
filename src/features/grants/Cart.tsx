@@ -1,7 +1,7 @@
 import { useId } from 'react';
 import { ItemImage } from '../../components/ItemImage';
 import { errorText, itemName, useI18n } from '../../i18n/i18n';
-import { ConnectLink } from '../connection/NeedsToken';
+import { ConnectLink } from '../connection/NotConnected';
 import { useSession } from '../connection/session';
 import { OnlineMark, usePlayers } from '../players/PlayerSelect';
 import { checkAmount, lineKey, MAX_LINES, type CartLine } from './cartLines';
@@ -85,7 +85,7 @@ function Receipt() {
 
 function UnknownOutcome() {
   const { t } = useI18n();
-  const { session, needsToken } = useSession();
+  const { session, offline } = useSession();
   const { attempt, failure, retry, discard } = useGrants();
   if (!attempt) return null;
   const sameServer = attempt.baseUrl === session.baseUrl;
@@ -94,7 +94,7 @@ function UnknownOutcome() {
       <strong>! {t('unknownTitle')}</strong>
       <p>{sameServer ? t('unknownBody') : t('unknownOtherServer', { url: attempt.baseUrl })}</p>
       {failure && <p className={styles.meta}>{errorText(failure.error, t)}</p>}
-      {needsToken || !sameServer ? (
+      {offline || !sameServer ? (
         <ConnectLink />
       ) : (
         <button type="button" className="primary" onClick={retry}>{t('retrySame')}</button>
@@ -107,7 +107,7 @@ function UnknownOutcome() {
 export function Cart() {
   const { t } = useI18n();
   const { uid, lines, phase, failure, submit } = useGrants();
-  const { needsToken } = useSession();
+  const { offline } = useSession();
   const player = usePlayers().data?.find((entry) => entry.uid === uid);
   const ready = uid !== null && lines.length > 0 && lines.length <= MAX_LINES && !lines.some(checkAmount);
 
@@ -134,7 +134,7 @@ export function Cart() {
         {phase === 'editing' && failure && <p role="alert" className="error">{errorText(failure.error, t)}</p>}
         {phase === 'unknown' ? (
           <UnknownOutcome />
-        ) : needsToken ? (
+        ) : offline ? (
           <ConnectLink />
         ) : (
           <button type="button" className="primary" disabled={!ready || phase === 'sending'} onClick={submit}>

@@ -29,10 +29,6 @@ export const statusSchema = z.object({
   features: z.array(z.string()),
 });
 
-/** คำขอให้ผู้ใช้กดอนุญาตที่ฝั่ง PS code แสดงให้เทียบได้ ส่วน id เป็นความลับ */
-export const pairingStartSchema = z.object({ id: z.string().min(1), code: z.string(), expiresInSeconds: z.number().positive() });
-export const pairingSchema = z.object({ status: z.enum(['pending', 'approved', 'denied', 'expired']), token: z.string().nullable() });
-
 export const playerSchema = z.object({ uid, name: z.string().nullable(), online: z.boolean() });
 
 export const catalogItemSchema = z.object({

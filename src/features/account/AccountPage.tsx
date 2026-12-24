@@ -57,9 +57,9 @@ function AccountForm({ uid, account }: { uid: string; account: Account }) {
 }
 
 function AccountLoader({ uid }: { uid: string }) {
-  const { session, needsToken } = useSession();
+  const { session, offline } = useSession();
   const account = useQuery({
-    enabled: !needsToken,
+    enabled: !offline,
     queryKey: ['account', session.baseUrl, uid],
     queryFn: ({ signal }) => api.account(session, uid, signal),
     refetchOnMount: 'always',

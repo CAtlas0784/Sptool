@@ -37,7 +37,6 @@
   .header { gap: 1.5rem; padding-inline: 1.5rem; }
   .header nav, .status { gap: 1.125rem; }
   .pages, .footer { padding-inline: 1.5rem; }
-  .disconnect { display: none !important; }
 }
 @media (max-width: 900px) {
   .header { position: static; display: grid; grid-template-columns: auto 1fr; gap: 0; height: auto; padding: 0; }

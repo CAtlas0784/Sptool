@@ -2,7 +2,7 @@ import { http, HttpResponse } from 'msw/http';
 import type { GrantItem } from '../api/schemas';
 import type { Gear } from '../workspace/game';
 import { createProfileHandlers } from './profileHandlers';
-import { DROP_ONCE_ID, MOCK_TOKEN, mockCatalog, mockPlayers, REJECTED_ID } from './data';
+import { DROP_ONCE_ID, mockCatalog, mockPlayers, REJECTED_ID } from './data';
 
 const BASE = '*/sptool/v1';
 const PAGE_SIZE = 24;
@@ -24,28 +24,20 @@ export function createHandlers({ hasCatalog = true, gear }: { hasCatalog?: boole
   const ok = (data: unknown) => ({ ok: true, requestId: nextId(), data });
   const fail = (status: number, code: string, message: string, path?: string) =>
     HttpResponse.json({ ok: false, requestId: nextId(), error: { code, message, path } }, { status });
-  const denied = (request: Request) =>
-    request.headers.get('Authorization') === `Bearer ${MOCK_TOKEN}`
-      ? null
-      : fail(401, 'UNAUTHORIZED', 'MOCK: token ไม่ถูกต้อง');
   const findPlayer = (uid: unknown) => mockPlayers.find((player) => String(player.uid) === uid);
 
   return [
-    ...createProfileHandlers({ ok, fail, denied, findPlayer, inventories, revisions, touch, gear }),
+    ...createProfileHandlers({ ok, fail, findPlayer, inventories, revisions, touch, gear }),
 
-    http.get(`${BASE}/status`, ({ request }) =>
-      denied(request) ??
+    http.get(`${BASE}/status`, () => 
       HttpResponse.json(ok({ apiVersion: 'MOCK-1', gameVersion: 'MOCK', features: [...(hasCatalog ? ['catalog'] : []), 'players', 'inventory', 'grants', 'characters', 'profile', 'unlock', 'inventory-edit', 'characters-max', 'gear', 'teams', 'account', 'commands'] })),
     ),
 
-    http.get(`${BASE}/players`, ({ request }) =>
-      denied(request) ??
+    http.get(`${BASE}/players`, () => 
       HttpResponse.json(ok(mockPlayers.map(({ uid, name, online }) => ({ uid, name, online })))),
     ),
 
-    http.get(`${BASE}/catalog`, ({ request }) => {
-      const error = denied(request);
-      if (error) return error;
+    http.get(`${BASE}/catalog`, () => {
       if (!hasCatalog) return fail(404, 'NOT_FOUND', 'MOCK: ไม่มี route นี้');
       const counts = new Map<string, number>();
       for (const { type } of mockCatalog) counts.set(type, (counts.get(type) ?? 0) + 1);
@@ -53,8 +45,6 @@ export function createHandlers({ hasCatalog = true, gear }: { hasCatalog?: boole
     }),
 
     http.get(`${BASE}/catalog/:type`, ({ request, params }) => {
-      const error = denied(request);
-      if (error) return error;
       if (!hasCatalog) return fail(404, 'NOT_FOUND', 'MOCK: ไม่มี route นี้');
       const search = new URL(request.url).searchParams;
       const q = (search.get('q') ?? '').trim().toLowerCase();
@@ -69,9 +59,7 @@ export function createHandlers({ hasCatalog = true, gear }: { hasCatalog?: boole
       );
     }),
 
-    http.get(`${BASE}/players/:uid/inventory`, ({ request, params }) => {
-      const error = denied(request);
-      if (error) return error;
+    http.get(`${BASE}/players/:uid/inventory`, ({ params }) => {
       if (!findPlayer(params.uid)) return fail(404, 'PLAYER_NOT_FOUND', 'MOCK: ไม่พบผู้เล่น');
       const items = (inventories.get(String(params.uid)) ?? []).map((entry) => ({
         ...entry,
@@ -81,8 +69,6 @@ export function createHandlers({ hasCatalog = true, gear }: { hasCatalog?: boole
     }),
 
     http.post(`${BASE}/players/:uid/grants`, async ({ request, params }) => {
-      const error = denied(request);
-      if (error) return error;
       const player = findPlayer(params.uid);
       if (!player) return fail(404, 'PLAYER_NOT_FOUND', 'MOCK: ไม่พบผู้เล่น');
       const key = request.headers.get('Idempotency-Key');

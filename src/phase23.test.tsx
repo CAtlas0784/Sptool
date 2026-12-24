@@ -6,7 +6,6 @@ import { beforeEach, expect, test, vi } from 'vitest';
 import { App } from './App';
 import type { Profile } from './api/schemas';
 import { diffProfiles } from './features/profile/diff';
-import { MOCK_TOKEN } from './mocks/data';
 import { server } from './test/server';
 
 type Sent = { method: string; path: string; body: unknown };
@@ -22,14 +21,13 @@ beforeEach(() => {
 });
 
 async function open(path: string) {
-  sessionStorage.setItem('sptool.token', MOCK_TOKEN);
   render(<MemoryRouter initialEntries={[path]}><App /></MemoryRouter>);
   await screen.findByRole('option', { name: /10001/ });
   await userEvent.selectOptions(screen.getByRole('combobox', { name: 'ผู้เล่น' }), '10001');
 }
 
 const fetchProfile = async () => {
-  const response = await fetch('http://localhost/sptool/v1/players/10001/profile', { headers: { Authorization: `Bearer ${MOCK_TOKEN}` } });
+  const response = await fetch('http://localhost/sptool/v1/players/10001/profile');
   return ((await response.json()) as { data: Profile }).data;
 };
 const upload = async (content: unknown) =>
@@ -70,7 +68,6 @@ test('export: ได้ไฟล์ตรงกับ PS', async () => {
   await waitFor(() => expect(click).toHaveBeenCalled());
   const text = await createObjectURL.mock.calls[0]?.[0].text();
   expect(JSON.parse(text ?? '')).toEqual(await fetchProfile());
-  expect(text).not.toContain(MOCK_TOKEN);
   click.mockRestore();
 });
 
@@ -107,7 +104,7 @@ test('PROFILE_CONFLICT: ไม่เขียนทับ แล้วเที�
   // มีคนเสกเข้ามาระหว่างที่ดูผลเทียบ
   await fetch('http://localhost/sptool/v1/players/10001/grants', {
     method: 'POST',
-    headers: { Authorization: `Bearer ${MOCK_TOKEN}`, 'Idempotency-Key': 'other' },
+    headers: { 'Idempotency-Key': 'other' },
     body: JSON.stringify({ items: [{ type: 'currency', id: 900001, amount: 5 }] }),
   });
   await userEvent.click(screen.getByRole('button', { name: 'นำเข้าให้ 10001' }));

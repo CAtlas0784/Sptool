@@ -4,7 +4,7 @@ import { api } from '../../api/client';
 import { ApiError } from '../../api/errors';
 import type { CatalogItem } from '../../api/schemas';
 import { errorText, typeName, useI18n } from '../../i18n/i18n';
-import { NeedsToken } from '../connection/NeedsToken';
+import { NotConnected } from '../connection/NotConnected';
 import { useSession } from '../connection/session';
 import { lineKey } from '../grants/cartLines';
 import styles from './catalog.module.css';
@@ -26,7 +26,7 @@ type Props = {
 
 export function CatalogBrowser({ types, renderItem, whenMissing }: Props) {
   const { t } = useI18n();
-  const { session, needsToken } = useSession();
+  const { session, offline } = useSession();
   const localItems = useLocalCatalog();
   const [chosen, setType] = useState(types?.[0] ?? ALL_ITEMS);
   const [text, setText] = useState('');
@@ -34,20 +34,20 @@ export function CatalogBrowser({ types, renderItem, whenMissing }: Props) {
   const q = useDebounced(text.trim(), 250);
   // PS ที่ยังไม่มี catalog ตอบ NOT_FOUND ที่ route นี้
   const index = useQuery({
-    enabled: !needsToken,
+    enabled: !offline,
     queryKey: ['catalog-types', session.baseUrl],
     queryFn: ({ signal }) => api.catalogTypes(session, signal),
   });
-  const missing = !needsToken && index.error instanceof ApiError && index.error.code === 'NOT_FOUND';
+  const missing = !offline && index.error instanceof ApiError && index.error.code === 'NOT_FOUND';
   // ดูรายการได้เสมอ ต่อ PS เมื่อไรจึงใช้รายการของ PS
-  const local = (missing || needsToken || index.isError) && localItems.length > 0;
+  const local = (missing || offline || index.isError) && localItems.length > 0;
   const counts = local ? localCategories(localItems) : new Map(index.data?.types.map((entry) => [entry.type, entry.count]));
   const categories = [...counts.keys()].filter((value) => value !== ALL_ITEMS && value !== 'character' && value !== 'monster');
   if (categories.length) counts.set(ALL_ITEMS, categories.reduce((sum, value) => sum + (counts.get(value) ?? 0), 0));
   const options = types ?? [ALL_ITEMS, ...categories, ...(counts.has('monster') ? ['monster'] : [])];
   const type = options.includes(chosen) ? chosen : options[0] ?? ALL_ITEMS;
   const catalog = useQuery({
-    enabled: !needsToken && !missing && index.data !== undefined,
+    enabled: !offline && !missing && index.data !== undefined,
     queryKey: ['catalog', session.baseUrl, type, q, page],
     queryFn: ({ signal }) => api.catalog(session, { type, q, page }, signal),
     placeholderData: keepPreviousData,
@@ -60,7 +60,7 @@ export function CatalogBrowser({ types, renderItem, whenMissing }: Props) {
     ? { items: found.slice((page - 1) * LOCAL_PAGE_SIZE, page * LOCAL_PAGE_SIZE), pageSize: LOCAL_PAGE_SIZE, total: found.length }
     : catalog.data;
   const current = index.data ? catalog : index;
-  const failed = !local && !needsToken && !missing && current.isError ? current : null;
+  const failed = !local && !offline && !missing && current.isError ? current : null;
   const pages = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1;
   return (
     <>
@@ -82,7 +82,7 @@ export function CatalogBrowser({ types, renderItem, whenMissing }: Props) {
           </select>
         )}
       </div>
-      {needsToken && !local && <NeedsToken />}
+      {offline && !local && <NotConnected />}
       {(index.isLoading || catalog.isLoading) && <p role="status" className="notice">{t('loading')}</p>}
       {failed && (
         <div role="alert" className="notice">
@@ -90,7 +90,7 @@ export function CatalogBrowser({ types, renderItem, whenMissing }: Props) {
           <button type="button" onClick={() => failed.refetch()}>{t('retry')}</button>
         </div>
       )}
-      {data && (local || !needsToken) && !failed && (
+      {data && (local || !offline) && !failed && (
         <>
           <p className={styles.count}>
             <span role="status">{t('resultCount', { count: data.total.toLocaleString() })}</span>

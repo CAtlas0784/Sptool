@@ -1,27 +1,8 @@
-import { cpSync, createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
+import { cpSync, createReadStream, existsSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import react from '@vitejs/plugin-react';
-import { loadEnv, type Plugin, type ProxyOptions } from 'vite';
+import { loadEnv, type Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
-
-/**
- * แนบ token จากไฟล์ของ PS ให้ token จึงไม่ต้องเข้าเบราว์เซอร์
- * แนบเฉพาะคำขอจากหน้าเว็บนี้เอง เว็บอื่นที่เปิดอยู่ในเบราว์เซอร์จะยืมสิทธิ์ไม่ได้
- */
-const withToken = (target: string, tokenFile: string | undefined): ProxyOptions => ({
-  target,
-  configure: (proxy) => {
-    if (!tokenFile) return;
-    proxy.on('proxyReq', (outgoing, incoming) => {
-      if (incoming.headers.authorization || incoming.headers['sec-fetch-site'] !== 'same-origin') return;
-      try {
-        outgoing.setHeader('Authorization', `Bearer ${readFileSync(tokenFile, 'utf8').trim()}`);
-      } catch {
-        console.warn('อ่านไฟล์ใน PS_TOKEN_FILE ไม่ได้ จึงไม่ได้แนบ token');
-      }
-    });
-  },
-});
 
 const IMAGE_FOLDERS = ['item', 'character', 'monster', 'bust', 'full', 'motive', 'element', 'board'];
 const DATA_FILES = ['manifest.json', 'art.json', 'catalog.json', 'characters.json', 'gear.json'];
@@ -53,11 +34,11 @@ const itemImages = (directory: string): Plugin => ({
 });
 
 export default defineConfig(({ mode, command }) => {
-  const { PS_PROXY_TARGET: target, PS_TOKEN_FILE: tokenFile, ...env } = loadEnv(mode, process.cwd(), ['PS_', 'ITEM_', 'BASE_']);
+  const { PS_PROXY_TARGET: target, ...env } = loadEnv(mode, process.cwd(), ['PS_', 'ITEM_', 'BASE_']);
   const imageDir = env.ITEM_IMAGE_DIR ?? (existsSync('.images') ? '.images' : '');
   // remote: เซิร์ฟเวอร์ที่โฮสต์เว็บส่งต่อ /item-images ไปที่อื่นเอง ดู vercel.json
   const folder = imageDir === 'remote' ? '' : imageDir;
-  const proxy = target && URL.canParse(target) ? { '/sptool': withToken(target, tokenFile) } : undefined;
+  const proxy = target && URL.canParse(target) ? { '/sptool': target } : undefined;
 
   return {
     // GitHub Pages อยู่ใต้ /ชื่อ-repo/

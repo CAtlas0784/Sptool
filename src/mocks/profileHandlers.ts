@@ -17,7 +17,6 @@ const COMMANDS = [
 type Context = {
   ok: (data: unknown) => object;
   fail: (status: number, code: string, message: string, path?: string) => Response;
-  denied: (request: Request) => Response | null;
   findPlayer: (uid: unknown) => (typeof mockPlayers)[number] | undefined;
   inventories: Map<string, Entry[]>;
   revisions: Map<string, number>;
@@ -41,7 +40,7 @@ type State = {
 };
 
 /** สัญญาเฟส 2 และ 3 ที่ฝั่งเว็บเสนอ ดู docs/API_PROPOSAL.md */
-export function createProfileHandlers({ ok, fail, denied, findPlayer, inventories, revisions, touch, gear }: Context) {
+export function createProfileHandlers({ ok, fail, findPlayer, inventories, revisions, touch, gear }: Context) {
   const states = new Map<string, State>();
   // ใช้ตัวละครจากไฟล์เกมถ้ามี รูปจะได้ขึ้นในโหมดจำลองด้วย
   const real = mockCatalog.filter((item) => item.type === 'character' && item.id > 1000 && item.id < 900000);
@@ -122,15 +121,14 @@ export function createProfileHandlers({ ok, fail, denied, findPlayer, inventorie
     };
   };
 
-  /** ตรวจ token และผู้เล่นก่อนทุก route */
+  /** ตรวจผู้เล่นก่อนทุก route */
   type Player = { uid: string; delivery: string; state: State };
   const guard =
     (handle: (player: Player, request: Request, id: number) => Response | Promise<Response>) =>
     ({ request, params }: { request: Request; params: Record<string, unknown> }) => {
       const player = findPlayer(params.uid);
       const uid = String(params.uid);
-      return (
-        denied(request) ??
+      return ( 
         (player
           ? handle({ uid, delivery: player.delivery, state: stateOf(uid) }, request, Number(params.id))
           : fail(404, 'PLAYER_NOT_FOUND', 'MOCK: ไม่พบผู้เล่น'))
@@ -305,7 +303,7 @@ export function createProfileHandlers({ ok, fail, denied, findPlayer, inventorie
       return saved(player);
     })),
 
-    http.get('*/sptool/v1/commands', ({ request }) => denied(request) ?? HttpResponse.json(ok(COMMANDS))),
+    http.get('*/sptool/v1/commands', () => HttpResponse.json(ok(COMMANDS))),
 
     http.post(`${PLAYER}/commands`, guard(async (player, request) => {
       const { command } = (await request.json()) as { command: string };

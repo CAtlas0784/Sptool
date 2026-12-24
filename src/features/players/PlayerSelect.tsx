@@ -8,9 +8,9 @@ import { useGrants } from '../grants/GrantProvider';
 import styles from './players.module.css';
 
 export function usePlayers() {
-  const { session, needsToken } = useSession();
+  const { session, offline } = useSession();
   return useQuery({
-    enabled: !needsToken,
+    enabled: !offline,
     queryKey: ['players', session.baseUrl],
     queryFn: ({ signal }) => api.players(session, signal),
     refetchInterval: 15_000,
@@ -28,7 +28,7 @@ export function OnlineMark({ player }: { player: Player }) {
 
 export function PlayerSelect() {
   const { t } = useI18n();
-  const { needsToken } = useSession();
+  const { offline } = useSession();
   const players = usePlayers();
   const { uid, selectPlayer, locked } = useGrants();
   const list = players.data ?? [];
@@ -55,7 +55,7 @@ export function PlayerSelect() {
           ))}
         </select>
       </label>
-      {players.isError && !needsToken && (
+      {players.isError && !offline && (
         <p role="alert" className="error">
           {errorText(players.error, t)} <button type="button" onClick={() => players.refetch()}>{t('retry')}</button>
         </p>

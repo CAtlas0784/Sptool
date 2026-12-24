@@ -1,7 +1,6 @@
 import type { CatalogItem } from '../api/schemas';
 
 /** ข้อมูลสมมติทั้งหมด ID และชื่อไม่เกี่ยวกับข้อมูลจริงของเกม */
-export const MOCK_TOKEN = 'MOCK-TOKEN';
 
 export const DROP_ONCE_ID = 900101;
 export const REJECTED_ID = 900102;

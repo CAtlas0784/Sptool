@@ -1,7 +1,7 @@
 import type { UseQueryResult } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { errorText, useI18n } from '../../i18n/i18n';
-import { NeedsToken } from '../connection/NeedsToken';
+import { NotConnected } from '../connection/NotConnected';
 import { useSession } from '../connection/session';
 import { useGrants } from '../grants/GrantProvider';
 
@@ -15,12 +15,12 @@ export function PlayerPage({ title, bare = false, className, children }: {
 }) {
   const { t } = useI18n();
   const { uid } = useGrants();
-  const { needsToken } = useSession();
-  if (bare && uid && !needsToken) return <main key={uid} className={className}>{children(uid)}</main>;
+  const { offline } = useSession();
+  if (bare && uid && !offline) return <main key={uid} className={className}>{children(uid)}</main>;
   return (
     <main className="page">
       <h1>{title}</h1>
-      {needsToken ? <NeedsToken /> : uid ? <div key={uid}>{children(uid)}</div> : <p className="notice">{t('profileChoose')}</p>}
+      {offline ? <NotConnected /> : uid ? <div key={uid}>{children(uid)}</div> : <p className="notice">{t('profileChoose')}</p>}
     </main>
   );
 }

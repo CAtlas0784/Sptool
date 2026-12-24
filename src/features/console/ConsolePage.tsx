@@ -71,9 +71,9 @@ function Console({ uid, commands }: { uid: string; commands: GmCommand[] }) {
 }
 
 function ConsoleLoader({ uid }: { uid: string }) {
-  const { session, needsToken } = useSession();
+  const { session, offline } = useSession();
   const commands = useQuery({
-    enabled: !needsToken,
+    enabled: !offline,
     queryKey: ['commands', session.baseUrl],
     queryFn: ({ signal }) => api.commands(session, signal),
   });

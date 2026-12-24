@@ -4,7 +4,7 @@ import { api } from '../../api/client';
 import { ApiError } from '../../api/errors';
 import { profileSchema, type ImportMode, type Profile } from '../../api/schemas';
 import { errorText, typeName, useI18n, type Translate } from '../../i18n/i18n';
-import { NeedsToken } from '../connection/NeedsToken';
+import { NotConnected } from '../connection/NotConnected';
 import { useSession } from '../connection/session';
 import { grantOutcome } from '../grants/outcome';
 import { useGrants } from '../grants/GrantProvider';
@@ -238,11 +238,11 @@ function Import({ uid }: { uid: string }) {
 export function ProfilePage() {
   const { t } = useI18n();
   const { uid } = useGrants();
-  const { needsToken } = useSession();
+  const { offline } = useSession();
   return (
     <main className="page">
       <h1>{t('navProfile')}</h1>
-      {needsToken ? <NeedsToken /> : !uid ? <p className="notice">{t('profileChoose')}</p> : (
+      {offline ? <NotConnected /> : !uid ? <p className="notice">{t('profileChoose')}</p> : (
         <div key={uid} className={styles.sections}>
           <Export uid={uid} />
           <Import uid={uid} />

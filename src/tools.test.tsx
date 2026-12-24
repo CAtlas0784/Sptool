@@ -4,7 +4,6 @@ import { http, HttpResponse } from 'msw/http';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { App } from './App';
-import { MOCK_TOKEN } from './mocks/data';
 import { server } from './test/server';
 
 let sent: { method: string; path: string; body: unknown }[];
@@ -22,7 +21,6 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 async function open(path: string) {
-  sessionStorage.setItem('sptool.token', MOCK_TOKEN);
   render(<MemoryRouter initialEntries={[path]}><App /></MemoryRouter>);
   await screen.findByRole('option', { name: /10001/ });
   await userEvent.selectOptions(screen.getByRole('combobox', { name: 'ผู้เล่น' }), '10001');
@@ -83,7 +81,6 @@ test('คำสั่ง GM ที่ไม่รู้ผล เตือนก
 
 test('เปิดเว็บครั้งแรกเป็นภาษาอังกฤษ และจำภาษาที่เลือก', async () => {
   localStorage.clear();
-  sessionStorage.setItem('sptool.token', MOCK_TOKEN);
   const first = render(<MemoryRouter initialEntries={['/items']}><App /></MemoryRouter>);
   expect(await screen.findByRole('heading', { name: 'Grant' })).toBeInTheDocument();
   await click('ไทย');

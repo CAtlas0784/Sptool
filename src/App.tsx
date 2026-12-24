@@ -7,8 +7,7 @@ import { BoardPage } from './features/board/BoardPage';
 import { BuildPage } from './features/build/BuildPage';
 import { ItemsPage } from './features/catalog/ItemsPage';
 import { CharactersPage } from './features/characters/CharactersPage';
-import { ConnectPage } from './features/connection/ConnectPage';
-import { SessionProvider, useSession, useStatus } from './features/connection/session';
+import { SessionProvider, useStatus } from './features/connection/session';
 import { ConsolePage } from './features/console/ConsolePage';
 import { GrantProvider } from './features/grants/GrantProvider';
 import { InventoryPage } from './features/inventory/InventoryPage';
@@ -37,7 +36,6 @@ const MENU: { label: MessageKey; pages: [Page, ...Page[]] }[] = [
       { path: '/account', feature: 'account', label: 'navAccount' },
       { path: '/profile', feature: 'profile', label: 'navProfile' },
       { path: '/console', feature: 'commands', label: 'navConsole' },
-      { path: '/connect', label: 'connectTitle' },
     ],
   },
   { label: 'navBackup', pages: [{ path: '/backup', label: 'navBackup' }] },
@@ -56,11 +54,10 @@ function Footer() {
 
 function Shell() {
   const { t, toggle } = useI18n();
-  const { session, needsToken, disconnect } = useSession();
   const { pathname } = useLocation();
   useCommitSignal();
   const status = useStatus();
-  const connected = status.isSuccess && !needsToken;
+  const connected = status.isSuccess;
   const features = status.data?.features;
   const menu = MENU.map(({ label, pages }) => ({
     label,
@@ -93,8 +90,7 @@ function Shell() {
         <div className={styles.status}>
           {/* ผู้เล่นมีความหมายเฉพาะหน้าที่คุยกับ PS หน้า Sync มีช่องเลือกของตัวเอง */}
           {connected && usesPlayer && <PlayerSelect />}
-          <SmoothNavLink to="/connect">{connected ? `● ${t('connected')}` : `○ ${t('notConnected')}`}</SmoothNavLink>
-          {connected && session.token && <button type="button" className={styles.disconnect} onClick={disconnect}>{t('disconnect')}</button>}
+          <SmoothNavLink to="/sync">{connected ? `● ${t('connected')}` : `○ ${t('notConnected')}`}</SmoothNavLink>
           <button type="button" onClick={toggle}>{t('switchLanguage')}</button>
         </div>
       </header>
@@ -124,7 +120,7 @@ export function App() {
           <WorkspaceProvider>
           <Routes>
             <Route element={<Shell />}>
-              <Route path="/connect" element={<ConnectPage />} />
+              <Route path="/connect" element={<Navigate to="/sync" replace />} />
               <Route path="/items" element={<ItemsPage />} />
               <Route path="/inventory" element={<Requires feature="inventory"><InventoryPage /></Requires>} />
               <Route path="/characters" element={<BoardPage />} />

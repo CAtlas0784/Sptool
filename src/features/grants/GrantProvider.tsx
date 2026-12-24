@@ -52,7 +52,7 @@ function restore(): GrantState {
 }
 
 export function GrantProvider({ children }: { children: ReactNode }) {
-  const { session, needsToken, reject } = useSession();
+  const { session, offline } = useSession();
   const queryClient = useQueryClient();
   const [state, setState] = useState(restore);
   // state อัปเดตไม่ทันการกดรัวในเฟรมเดียว จึงกันด้วย ref
@@ -60,7 +60,7 @@ export function GrantProvider({ children }: { children: ReactNode }) {
   const locked = state.phase !== 'editing';
 
   const send = async (attempt: Attempt, isRetry: boolean) => {
-    if (needsToken || inFlight.current) return;
+    if (offline || inFlight.current) return;
     inFlight.current = true;
     sessionStorage.setItem(ATTEMPT_KEY, JSON.stringify(attempt));
     setState((prev) => ({ ...prev, phase: 'sending', attempt, failure: null, receipt: null }));
@@ -91,7 +91,6 @@ export function GrantProvider({ children }: { children: ReactNode }) {
         attempt: unknown ? attempt : null,
         failure: { error, line: wrongLine ? lineKey(wrongLine.item) : null },
       }));
-      if (isUnauthorized(error)) reject();
     } finally {
       inFlight.current = false;
     }
