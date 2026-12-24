@@ -1,4 +1,5 @@
 import type { Profile } from '../../api/schemas';
+import { motiveRefineCap, type Gear } from '../../workspace/game';
 import { emptyWorkspace, type Build, type Piece, type Workspace } from '../../workspace/workspace';
 
 type WornPiece = Profile['characters'][number]['equipment'][number];
@@ -12,7 +13,7 @@ const NEW = '0';
  * - ใช้ชิ้นที่ PS มีอยู่ก่อนสร้างใหม่ กด Sync ซ้ำจึงไม่ได้ของเพิ่ม
  * - ไม่ส่งไอเทมในกระเป๋า จำนวนของใน PS จึงไม่เปลี่ยน
  */
-export function planSync(workspace: Workspace, current: Profile, supported: Set<number> | null) {
+export function planSync(workspace: Workspace, current: Profile, supported: Set<number> | null, gear?: Gear) {
   const owned = new Map(current.characters.map((character) => [character.id, character]));
   const teams = workspace.teams.filter(({ edited }) => edited);
   const wanted = new Set([
@@ -38,7 +39,8 @@ export function planSync(workspace: Workspace, current: Profile, supported: Set<
       level,
       breakLevel,
       talents: Object.entries(talents).map(([node, value]) => ({ id: Number(node), level: value })),
-      motive: motive && { ...motive, uniqueId: match(motive, before?.motive ? [before.motive] : []) },
+      // งานที่บันทึกไว้ก่อนรู้เพดานอาจเกิน และ PS จะปฏิเสธทั้งไฟล์
+      motive: motive && { ...motive, refine: gear ? Math.min(motive.refine, motiveRefineCap(gear, motive.id)) : motive.refine, uniqueId: match(motive, before?.motive ? [before.motive] : []) },
       equipment: equipment.map((piece) => ({ ...piece, uniqueId: match(piece, before?.equipment ?? []) })),
     };
   };

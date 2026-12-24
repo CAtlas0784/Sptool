@@ -3,7 +3,7 @@ import { z } from 'zod';
 import type { Stat } from '../api/schemas';
 import { loadLocalCatalog } from '../features/catalog/localCatalog';
 import { fetchGameData, loadManifest } from './gameData';
-import type { Piece } from './workspace';
+import { LIMITS, type Piece } from './workspace';
 
 /** ช่องอุปกรณ์ของเกม ช่องสุดท้ายคือบันทึกคดี */
 export const SLOTS = [1, 2, 3, 4, 5] as const;
@@ -44,6 +44,8 @@ const gearSchema = z.object({
   sets: z.record(z.string(), nameSchema.nullable()),
   stats: z.record(z.string(), nameSchema).default({}),
   motives: z.record(z.string(), z.number()).default({}),
+  /** เฉพาะ Motive ที่ขัดเกลาได้ไม่ถึงเพดานปกติ */
+  motiveRefine: z.record(z.string(), z.number()).default({}),
   refineScale: z.record(z.string(), z.array(z.number())).default({}),
 });
 export type Gear = z.infer<typeof gearSchema>;
@@ -52,7 +54,7 @@ export type Gear = z.infer<typeof gearSchema>;
 const artSchema = z.record(z.string(), z.object({ x: z.number(), y: z.number(), w: z.number() }));
 
 const NO_META: Record<string, CharacterMeta> = {};
-const NO_GEAR: Gear = { items: {}, sets: {}, stats: {}, motives: {}, refineScale: {} };
+const NO_GEAR: Gear = { items: {}, sets: {}, stats: {}, motives: {}, motiveRefine: {}, refineScale: {} };
 
 // ไม่มีไฟล์เกมก็ยังเปิดดูและจัดทีมได้ แต่จะเห็นเป็น ID
 const FALLBACK_IDS = [1001, 1002, 1003, 1004, 1005, 1006, 1007, 1008, 1009, 1016, 1501, 1502, 1503, 1504, 1505];
@@ -89,6 +91,9 @@ export function useGame() {
     }),
   };
 }
+
+/** ขั้นขัดเกลาสูงสุดของ Motive ใบนี้ */
+export const motiveRefineCap = (gear: Gear, id: number) => gear.motiveRefine[id] ?? LIMITS.motiveRefine;
 
 /** ชิ้นที่ดีที่สุดของช่องและเซ็ต: เลเวลสูงสุดก่อน แล้วค่อยดูความหายาก */
 export function bestPiece(gear: Gear, slot: number, setId: number): number | null {

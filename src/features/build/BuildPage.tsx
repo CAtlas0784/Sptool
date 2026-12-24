@@ -14,7 +14,7 @@ import { still, useSmoothNavigate } from '../../motion/motion';
 import { SmoothLink } from '../../motion/SmoothLink';
 import { autoBuild, maxOut, refineLevelsOf, wear } from '../../workspace/autoBuild';
 import { breakFor } from '../../workspace/breakLevel';
-import { choicesFor, recommended, SLOTS, statsOf } from '../../workspace/game';
+import { choicesFor, motiveRefineCap, recommended, SLOTS, statsOf } from '../../workspace/game';
 import { useWorkspace } from '../../workspace/WorkspaceProvider';
 import { buildOf, LIMITS, withBuild, type Build, type Piece } from '../../workspace/workspace';
 import styles from './build.module.css';
@@ -250,7 +250,7 @@ function Editor({ build }: { build: Build }) {
                 />
                 <div role="group" aria-label={t('refine')} className={styles.pips}>
                   <span>{t('refine')}</span>
-                  {Array.from({ length: LIMITS.motiveRefine }, (_, index) => index + 1).map((step) => (
+                  {Array.from({ length: motiveRefineCap(gear, motive.id) }, (_, index) => index + 1).map((step) => (
                     <button key={step} type="button" aria-label={`${t('refine')} ${step}`} aria-pressed={step === motive.refine} data-on={step <= motive.refine} onClick={() => edit({ motive: { ...motive, refine: step } })} />
                   ))}
                 </div>

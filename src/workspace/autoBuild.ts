@@ -1,4 +1,4 @@
-import { recommended, refineSlots, type CharacterMeta, type Gear } from './game';
+import { motiveRefineCap, recommended, refineSlots, type CharacterMeta, type Gear } from './game';
 import { LIMITS, type Build, type Piece } from './workspace';
 
 /** เปลี่ยนชิ้นที่ใส่ ชิ้นเดิมที่ตรงกันเก็บขั้นขัดเกลาไว้ และไม่ทิ้งชิ้นที่ไฟล์เกมไม่รู้จัก */
@@ -28,7 +28,7 @@ export const maxOut = (gear: Gear, meta: CharacterMeta | undefined, build: Build
   level: LIMITS.level,
   breakLevel: LIMITS.breakLevel,
   talents: { ...build.talents, ...meta?.talents },
-  motive: build.motive && { ...build.motive, level: LIMITS.motiveLevel, breakLevel: LIMITS.motiveBreakLevel, refine: LIMITS.motiveRefine },
+  motive: build.motive && { ...build.motive, level: LIMITS.motiveLevel, breakLevel: LIMITS.motiveBreakLevel, refine: motiveRefineCap(gear, build.motive.id) },
   equipment: build.equipment.map((piece) => {
     const levels = refineLevelsOf(gear, piece);
     return levels.length ? { ...piece, refineLevels: levels.map(() => LIMITS.equipmentRefine) } : piece;

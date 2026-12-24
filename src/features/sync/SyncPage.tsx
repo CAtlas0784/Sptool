@@ -50,7 +50,7 @@ function Sync({ uid }: { uid: string }) {
     },
   });
   const [notice, setNotice] = useState<string | null>(null);
-  const plan = current.data && planSync(workspace, current.data, supported.data ?? null);
+  const plan = current.data && planSync(workspace, current.data, supported.data ?? null, game.gear);
   const changes = plan && current.data ? changesOf(current.data, plan.file) : [];
 
   const send = usePlayerCommand(uid, async (_, file: NonNullable<typeof plan>['file']) => {

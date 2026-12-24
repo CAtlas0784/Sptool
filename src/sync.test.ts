@@ -88,7 +88,7 @@ const gear: Gear = {
     201: piece(2, 1, 70), 301: piece(3, 1, 70), 401: piece(4, 1, 70),
     501: { ...piece(5, 19, 60), main: [['ATK_Multi', 24, true]], sub: [['ATK_CriticalChance', 2000, 3], ['ATK_Add', 162, 3]] },
   },
-  sets: {}, stats: { ATK_Multi: { th: 'ก', en: 'ATK %' } }, motives: {}, refineScale: { 3: [10000, 12500] },
+  sets: {}, stats: { ATK_Multi: { th: 'ก', en: 'ATK %' } }, motives: {}, motiveRefine: { 9: 1 }, refineScale: { 3: [10000, 12500] },
 };
 const meta: CharacterMeta = { element: null, records: [19], suits: [1, 2], talents: {}, build: { suit: 1, record: 19, motive: 7 } };
 
@@ -134,4 +134,13 @@ test('จัดบิลด์: เก็บขั้นขัดเกลาข
   expect(autoBuild(gear, undefined, next)).toBeNull();
   expect(maxOut(gear, { ...meta, talents: { 1: 9 } }, next)).toMatchObject({ level: 80, talents: { 1: 9 }, motive: { level: 80, refine: 5 } });
   expect(maxOut(gear, meta, next).equipment.at(-1)).toEqual({ id: 501, refineLevels: [5, 5] });
+});
+
+test('Motive ที่เกมให้ขัดเกลาแค่ขั้น 1: อัปให้สุดไม่เกิน และงานเก่าที่เกินถูกลดก่อนส่ง', () => {
+  const motive = { id: 9, level: 80, breakLevel: 7, refine: 1 };
+  expect(maxOut(gear, meta, { ...buildOf(start, 1001), motive }).motive).toEqual(motive);
+  const old = edit(start, 1001, { motive: { ...motive, refine: 5 } });
+  expect(planSync(old, profile({ characters: [owned(1001)] }), null, gear).file.characters[0]?.motive?.refine).toBe(1);
+  const other = edit(start, 1001, { motive: { ...motive, id: 7, refine: 5 } });
+  expect(planSync(other, profile({ characters: [owned(1001)] }), null, gear).file.characters[0]?.motive?.refine).toBe(5);
 });
